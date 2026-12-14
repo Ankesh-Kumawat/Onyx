@@ -11,24 +11,26 @@ use std::time::{Duration, Instant};
 use windows::Foundation::Numerics::Vector2;
 use windows::UI::Composition::Desktop::DesktopWindowTarget;
 use windows::UI::Composition::{CompositionDrawingSurface, CompositionStretch, SpriteVisual};
-use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
+use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{
     DWMSBT_TRANSIENTWINDOW, DWMWA_CAPTION_COLOR, DWMWA_SYSTEMBACKDROP_TYPE, DWMWA_TEXT_COLOR, DWMWA_USE_IMMERSIVE_DARK_MODE,
     DwmExtendFrameIntoClientArea,
     DwmSetWindowAttribute,
 };
+use windows::Win32::Graphics::Gdi::ScreenToClient;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::WinRT::Composition::ICompositorDesktopInterop;
 use windows::Win32::UI::Controls::MARGINS;
-use windows::Win32::UI::HiDpi::GetDpiForWindow;
+use windows::Win32::UI::HiDpi::{GetDpiForWindow, GetSystemMetricsForDpi};
 use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent};
 use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::{
-    CS_HREDRAW, CS_VREDRAW, KillTimer, SetTimer, WM_TIMER, HWND_NOTOPMOST, HWND_TOPMOST, SWP_NOMOVE, SWP_NOSIZE, CW_USEDEFAULT, CreateWindowExW, DefWindowProcW, DestroyWindow, GWLP_USERDATA, GetClientRect,
-    GetSystemMetrics, GetWindowLongPtrW, HICON, IDC_ARROW, IMAGE_ICON, IsIconic, LR_DEFAULTCOLOR, LoadCursorW, LoadIconW, LoadImageW, MINMAXINFO,
-    SM_CXSMICON, SM_CYSMICON, RegisterClassExW, SW_RESTORE, SW_SHOWNORMAL,
+    CS_HREDRAW, CS_VREDRAW, KillTimer, PostMessageW, SetTimer, WM_TIMER, HWND_NOTOPMOST, HWND_TOPMOST, SWP_FRAMECHANGED, SWP_NOMOVE, SWP_NOSIZE, CW_USEDEFAULT, CreateWindowExW, DefWindowProcW, DestroyWindow, GWLP_USERDATA, GetClientRect,
+    GetSystemMetrics, GetWindowLongPtrW, HICON, HTBOTTOM, HTBOTTOMLEFT, HTBOTTOMRIGHT, HTCAPTION, HTCLIENT, HTLEFT, HTRIGHT, HTTOP, HTTOPLEFT, HTTOPRIGHT,
+    IDC_ARROW, IMAGE_ICON, IsIconic, IsZoomed, LR_DEFAULTCOLOR, LoadCursorW, LoadIconW, LoadImageW, MINMAXINFO, NCCALCSIZE_PARAMS,
+    SM_CXFRAME, SM_CXPADDEDBORDER, SM_CXSMICON, SM_CYSMICON, RegisterClassExW, SW_MAXIMIZE, SW_MINIMIZE, SW_RESTORE, SW_SHOWNORMAL,
     SWP_NOACTIVATE, SWP_NOZORDER, SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, SetWindowTextW, ShowWindow, WM_ACTIVATE, WM_CAPTURECHANGED,
-    WM_CLOSE, WM_DPICHANGED, WM_GETMINMAXINFO, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCDESTROY,
+    WM_CLOSE, WM_DPICHANGED, WM_GETMINMAXINFO, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCCALCSIZE, WM_NCDESTROY, WM_NCHITTEST,
     WM_SIZE, WNDCLASSEXW, WS_EX_NOREDIRECTIONBITMAP, WS_OVERLAPPEDWINDOW,
 };
 use windows::core::{BOOL, HSTRING, Interface, PCWSTR, Result, w};
@@ -53,13 +55,17 @@ const START_W: f32 = 940.0;
 const START_H: f32 = 660.0;
 const MIN_W: f32 = 780.0;
 const MIN_H: f32 = 520.0;
-const SIDEBAR_W: f32 = 236.0;
+const SIDEBAR_W: f32 = 248.0;
 const PAD: f32 = 32.0;
 /// Where the page's title and the line under it sit.
-const TITLE_Y: f32 = 26.0;
-const SUBTITLE_Y: f32 = 64.0;
+const TITLE_Y: f32 = 30.0;
+const SUBTITLE_Y: f32 = 66.0;
 /// Where the page's cards start to show (they scroll under the title).
-const TOP: f32 = 104.0;
+const TOP: f32 = 108.0;
+/// Custom title bar strip and its window-control buttons.
+const CAPTION_H: f32 = 38.0;
+const CAPTION_BTN_W: f32 = 46.0;
+const RESIZE_BORDER: f32 = 6.0;
 /// Pages get no wider than this, however wide the window.
 const CONTENT_MAX_W: f32 = 1400.0;
 /// Between two cards.
@@ -68,13 +74,13 @@ const CARD_GAP: f32 = 18.0;
 const BOTTOM_ROOM: f32 = 28.0;
 const WHEEL_STEP: f32 = 60.0;
 /// The sidebar's pages: where the first is, how far apart, how tall.
-const NAV_TOP: f32 = 82.0;
-const NAV_STEP: f32 = 40.0;
+const NAV_TOP: f32 = 84.0;
+const NAV_STEP: f32 = 41.0;
 const NAV_H: f32 = 36.0;
 /// From the window's side to a sidebar line.
-const NAV_X: f32 = 8.0;
-/// A sidebar line's icon, and the accent bar of the chosen one.
-const NAV_ICON: f32 = 16.0;
+const NAV_X: f32 = 12.0;
+/// A sidebar line's coloured icon tile, and the accent bar of the chosen one.
+const NAV_ICON: f32 = 22.0;
 const NAV_BAR_W: f32 = 3.0;
 const NAV_BAR_H: f32 = 16.0;
 /// The Support link's gap from the sidebar's foot, and its heart's colour.
@@ -112,6 +118,9 @@ enum Hit {
     InstallUpdate,
     Cal(CalHit),
     Apps(AppsHit),
+    Min,
+    Max,
+    Close,
 }
 
 /// Looks again while a calendar link is being checked.
@@ -231,6 +240,7 @@ fn create(dev: &RenderDevice) -> Result<()> {
         glass(hwnd);
         let win = Win::new(hwnd, dev.clone(), scale)?;
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, Box::into_raw(Box::new(win)) as isize);
+        let _ = SetWindowPos(hwnd, None, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
         OPEN.with(|o| o.set(hwnd.0 as isize));
         let _ = ShowWindow(hwnd, SW_SHOWNORMAL);
         raise(hwnd);
@@ -257,7 +267,11 @@ const CAPTION: u32 = 0xFFFF_FFFF;
 const CAPTION_TEXT: u32 = 0xFFFF_FFFF;
 
 /// The window's colour where Windows shows no acrylic (transparency off).
-const SOLID: Rgba = Rgba(0x20, 0x20, 0x20, 0xFF);
+const SOLID: Rgba = Rgba(0x16, 0x17, 0x1E, 0xFF);
+const SOLID_SIDEBAR: Rgba = Rgba(0x11, 0x12, 0x18, 0xFF);
+/// Smoky dark glass tints over Windows Acrylic so background text never bleeds through.
+const GLASS_CONTENT: Rgba = Rgba(0x12, 0x13, 0x1A, 0xDD);
+const GLASS_SIDEBAR: Rgba = Rgba(0x0B, 0x0C, 0x11, 0xEA);
 
 /// Dark title bar and Windows 11's acrylic behind the whole window.
 pub fn glass(hwnd: HWND) {
@@ -290,6 +304,20 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM)
         }
         OPEN.with(|o| o.set(0));
         return unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) };
+    }
+    if msg == WM_NCCALCSIZE && wparam.0 != 0 {
+        unsafe {
+            if IsZoomed(hwnd).as_bool() {
+                let dpi = GetDpiForWindow(hwnd);
+                let pad = GetSystemMetricsForDpi(SM_CXFRAME, dpi) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
+                let p = &mut *(lparam.0 as *mut NCCALCSIZE_PARAMS);
+                p.rgrc[0].left += pad;
+                p.rgrc[0].top += pad;
+                p.rgrc[0].right -= pad;
+                p.rgrc[0].bottom -= pad;
+            }
+        }
+        return LRESULT(0);
     }
     if msg == WM_GETMINMAXINFO {
         let scale = unsafe { GetDpiForWindow(hwnd) } as f32 / 96.0;
@@ -335,6 +363,21 @@ impl Win {
 
     fn handle(&mut self, msg: u32, wparam: WPARAM, lparam: LPARAM) -> Option<LRESULT> {
         match msg {
+            WM_NCCALCSIZE if wparam.0 != 0 => {
+                unsafe {
+                    if IsZoomed(self.hwnd).as_bool() {
+                        let dpi = GetDpiForWindow(self.hwnd);
+                        let pad = GetSystemMetricsForDpi(SM_CXFRAME, dpi) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
+                        let p = &mut *(lparam.0 as *mut NCCALCSIZE_PARAMS);
+                        p.rgrc[0].left += pad;
+                        p.rgrc[0].top += pad;
+                        p.rgrc[0].right -= pad;
+                        p.rgrc[0].bottom -= pad;
+                    }
+                }
+                return Some(LRESULT(0));
+            }
+            WM_NCHITTEST => return Some(LRESULT(self.nc_hit(lparam))),
             WM_SIZE => self.layout(),
             WM_DPICHANGED => {
                 self.scale = (wparam.0 & 0xFFFF) as f32 / 96.0;
@@ -536,7 +579,7 @@ impl Win {
         self.view.clamp_scroll();
         let blur = crate::render::transparency_enabled();
         if let Some(light) = &mut self.lighting {
-            let _ = light.enable(blur);
+            let _ = light.enable(false);
         }
         let view = &self.view;
         let res = draw_on(&surface, &dwrite, &self.text, &theme, self.scale, |p| view.draw(p, !blur, &mut hits));
@@ -609,8 +652,60 @@ impl Win {
             }
             Hit::Cal(h) => self.on_calendar(h),
             Hit::Apps(h) => self.on_apps(h),
+            Hit::Min => {
+                unsafe {
+                    let _ = ShowWindow(self.hwnd, SW_MINIMIZE);
+                }
+                return;
+            }
+            Hit::Max => {
+                unsafe {
+                    let cmd = if IsZoomed(self.hwnd).as_bool() { SW_RESTORE } else { SW_MAXIMIZE };
+                    let _ = ShowWindow(self.hwnd, cmd);
+                }
+                return;
+            }
+            Hit::Close => {
+                unsafe {
+                    let _ = PostMessageW(Some(self.hwnd), WM_CLOSE, WPARAM(0), LPARAM(0));
+                }
+                return;
+            }
         }
         self.redraw();
+    }
+
+    fn nc_hit(&self, lparam: LPARAM) -> isize {
+        let mut pt = POINT { x: (lparam.0 & 0xFFFF) as i16 as i32, y: ((lparam.0 >> 16) & 0xFFFF) as i16 as i32 };
+        unsafe {
+            let _ = ScreenToClient(self.hwnd, &mut pt);
+        }
+        let x = pt.x as f32 / self.scale;
+        let y = pt.y as f32 / self.scale;
+        let (w, h) = self.view.size;
+        let zoomed = unsafe { IsZoomed(self.hwnd).as_bool() };
+        if !zoomed {
+            let b = RESIZE_BORDER;
+            let (left, right, top, bottom) = (x < b, x >= w - b, y < b, y >= h - b);
+            match (left, right, top, bottom) {
+                (true, _, true, _) => return HTTOPLEFT as isize,
+                (_, true, true, _) => return HTTOPRIGHT as isize,
+                (true, _, _, true) => return HTBOTTOMLEFT as isize,
+                (_, true, _, true) => return HTBOTTOMRIGHT as isize,
+                (true, ..) => return HTLEFT as isize,
+                (_, true, ..) => return HTRIGHT as isize,
+                (_, _, true, _) => return HTTOP as isize,
+                (_, _, _, true) => return HTBOTTOM as isize,
+                _ => {}
+            }
+        }
+        if y < CAPTION_H {
+            if x >= w - 3.0 * CAPTION_BTN_W {
+                return HTCLIENT as isize;
+            }
+            return HTCAPTION as isize;
+        }
+        HTCLIENT as isize
     }
 
     fn on_apps(&mut self, h: AppsHit) {
@@ -714,11 +809,42 @@ impl View {
     /// The whole window; `backdrop` when Windows paints no glass behind it.
     fn draw(&self, p: &mut Painter, backdrop: bool, hits: &mut Vec<(RectF, Hit)>) {
         let (w, h) = self.size;
-        if backdrop {
-            p.round_rect(RectF { x: 0.0, y: 0.0, w, h }, 0.0, SOLID);
-        }
+        let (side_fill, body_fill) = if backdrop { (SOLID_SIDEBAR, SOLID) } else { (GLASS_SIDEBAR, GLASS_CONTENT) };
+        p.round_rect(RectF { x: 0.0, y: 0.0, w: SIDEBAR_W, h }, 0.0, side_fill);
+        p.round_rect(RectF { x: SIDEBAR_W, y: 0.0, w: w - SIDEBAR_W, h }, 0.0, body_fill);
+        let a = p.theme.accent;
+        p.glow(w - 80.0, 20.0, 260.0, Rgba(a.0, a.1, a.2, 0x16));
+        p.round_rect(RectF { x: SIDEBAR_W, y: 0.0, w: 1.0, h }, 0.0, faint(0x14));
         self.draw_sidebar(p, h, hits);
         self.draw_page(p, RectF { x: SIDEBAR_W, y: 0.0, w: w - SIDEBAR_W, h }, hits);
+        self.draw_caption(p, w, hits);
+    }
+
+    fn draw_caption(&self, p: &mut Painter, w: f32, hits: &mut Vec<(RectF, Hit)>) {
+        let buttons = [
+            ('\u{E921}', Hit::Min, false),
+            ('\u{E922}', Hit::Max, false),
+            ('\u{E8BB}', Hit::Close, true),
+        ];
+        for (idx, (glyph, hit, close)) in buttons.into_iter().enumerate() {
+            let r = RectF { x: w - (3 - idx) as f32 * CAPTION_BTN_W, y: 0.0, w: CAPTION_BTN_W, h: CAPTION_H };
+            let look = self.ptr.look(r);
+            if look != Look::Idle {
+                let fill = if close {
+                    match look {
+                        Look::Hover => Rgba(0xC4, 0x2B, 0x1C, 0xE8),
+                        Look::Pressed => Rgba(0xB0, 0x22, 0x16, 0xE8),
+                        Look::Idle => Rgba(0, 0, 0, 0),
+                    }
+                } else {
+                    lit(0x0A, look)
+                };
+                p.round_rect(r, 0.0, fill);
+            }
+            let color = if close && look != Look::Idle { WHITE } else { faint(0xDC) };
+            p.icon(glyph, r, 10.0, color);
+            hits.push((r, hit));
+        }
     }
 
     fn draw_sidebar(&self, p: &mut Painter, h: f32, hits: &mut Vec<(RectF, Hit)>) {
@@ -810,7 +936,7 @@ impl View {
             }
         }
         p.pop_clip();
-        hits.retain(|(r, h)| matches!(h, Hit::Nav(_)) || shows(*r));
+        hits.retain(|(r, h)| matches!(h, Hit::Nav(_) | Hit::Support | Hit::Min | Hit::Max | Hit::Close) || shows(*r));
     }
 
     /// The island as it will look: closed and open, in the current theme.
@@ -940,8 +1066,10 @@ impl View {
         let hit = RectF { x: track.x - 10.0, y: cy - 14.0, w: track.w + 20.0, h: 28.0 };
         let look = if dragged { Look::Pressed } else { self.ptr.look(hit) };
         widgets::slider(p, track, (v - min) / (max - min), look);
-        let st = TextStyle { size: 12.0, color: faint(0xC8), align: Align::Right, mono: true, ..TextStyle::default() };
-        p.text(&format!("{}{unit}", slider_toml(v, *step)), RectF { x: track.x - VALUE_W, y: cy - 9.0, w: VALUE_W - 16.0, h: 18.0 }, &st);
+        let val_box = RectF { x: track.x - VALUE_W + 6.0, y: cy - 13.0, w: VALUE_W - 18.0, h: 26.0 };
+        widgets::input_box(p, val_box, dragged);
+        let st = TextStyle { size: 12.0, color: faint(0xDC), align: Align::Center, mono: true, ..TextStyle::default() };
+        p.text(&format!("{}{unit}", slider_toml(v, *step)), val_box, &st);
         hits.push((hit, Hit::Slider(i, track)));
     }
 
@@ -1033,40 +1161,51 @@ fn support_spot(h: f32, pages: usize) -> Option<RectF> {
 /// when chosen, on a lighter layer with a short accent bar at its start.
 fn nav_item(p: &mut Painter, r: RectF, look: Look, on: bool, colour: Rgba, glyph: char, name: &str) {
     let fill = match (on, look) {
-        (true, Look::Pressed) | (false, Look::Hover) => 0x0A,
-        (true, _) => 0x0F,
-        (false, Look::Pressed) => 0x06,
+        (true, Look::Pressed) | (false, Look::Hover) => 0x0C,
+        (true, _) => 0x13,
+        (false, Look::Pressed) => 0x07,
         (false, Look::Idle) => 0x00,
     };
     if fill > 0 {
         p.round_rect(r, R_CONTROL, faint(fill));
+        if on {
+            p.round_rect_stroke(r, R_CONTROL, 1.0, faint(0x18));
+        }
     }
     if on {
         let bar = RectF { x: r.x, y: r.y + (r.h - NAV_BAR_H) / 2.0, w: NAV_BAR_W, h: NAV_BAR_H };
         p.round_rect(bar, NAV_BAR_W / 2.0, p.theme.accent);
     }
-    p.icon(glyph, RectF { x: r.x + 14.0, w: NAV_ICON, ..r }, NAV_ICON, colour);
-    let st = TextStyle { size: 14.0, color: WHITE, ..TextStyle::default() };
+    let icon_r = RectF { x: r.x + 12.0, y: r.y + (r.h - NAV_ICON) / 2.0, w: NAV_ICON, h: NAV_ICON };
+    widgets::tile(p, icon_r, colour, glyph);
+    let st = TextStyle { size: 13.5, weight: if on { 600 } else { 400 }, color: if on { WHITE } else { faint(0xDC) }, ..TextStyle::default() };
     p.text(name, RectF { x: r.x + 44.0, w: r.w - 50.0, ..r }, &st);
 }
 
-/// The app's name over "Settings", beside its little notch.
+/// The app's icon, name, and "Settings" at the top of the sidebar.
 fn draw_brand(p: &mut Painter) {
-    let accent = p.theme.accent;
-    p.round_rect(RectF { x: 20.0, y: 32.0, w: 26.0, h: 10.0 }, 5.0, Rgba(0, 0, 0, 0xFF));
-    p.circle(41.0, 37.0, 2.0, accent);
-    let title = TextStyle { size: 14.0, weight: 600, color: WHITE, ..TextStyle::default() };
-    p.text("PixelPerch", RectF { x: 56.0, y: 22.0, w: 160.0, h: 20.0 }, &title);
-    let sub = TextStyle { size: 12.0, color: faint(0xA8), ..TextStyle::default() };
-    p.text(tr("Settings"), RectF { x: 56.0, y: 41.0, w: 160.0, h: 16.0 }, &sub);
+    let icon = RectF { x: 18.0, y: 21.0, w: 30.0, h: 30.0 };
+    p.round_rect(icon, 8.0, Rgba(0x6E, 0x56, 0xF5, 0xFF));
+    p.sheen(icon, 8.0, WHITE, 0x38);
+    p.round_rect_stroke(icon, 8.0, 0.8, faint(0x30));
+    let notch = RectF { x: icon.x + 6.0, y: icon.y + 6.0, w: 18.0, h: 6.0 };
+    p.round_rect(notch, 3.0, Rgba(0x0B, 0x0C, 0x11, 0xFF));
+    p.circle(notch.x + notch.w - 3.5, notch.y + 3.0, 1.3, p.theme.accent);
+    let title = TextStyle { size: 14.5, weight: 600, color: WHITE, ..TextStyle::default() };
+    p.text("PixelPerch", RectF { x: 58.0, y: 19.0, w: 160.0, h: 20.0 }, &title);
+    let sub = TextStyle { size: 12.0, color: faint(0x9A), ..TextStyle::default() };
+    p.text(tr("Settings"), RectF { x: 58.0, y: 38.0, w: 160.0, h: 16.0 }, &sub);
+    widgets::hairline(p, 16.0, 69.0, SIDEBAR_W - 32.0);
 }
 
-/// The page's title, large as Windows' Settings has it, with its one line under it.
+/// The page's title, large as Windows' Settings has it, with its coloured icon badge.
 fn draw_head(p: &mut Painter, page: &Page, x: f32, w: f32) {
-    let title = TextStyle { size: 28.0, weight: 600, color: WHITE, ..TextStyle::default() };
-    p.text(tr(page.title), RectF { x, y: TITLE_Y, w, h: 38.0 }, &title);
-    let sub = TextStyle { size: 13.0, color: faint(0xA8), ..TextStyle::default() };
-    p.text(tr(page.subtitle), RectF { x, y: SUBTITLE_Y, w, h: 20.0 }, &sub);
+    let badge = RectF { x, y: TITLE_Y + 4.0, w: 32.0, h: 32.0 };
+    widgets::tile(p, badge, page.colour, page.glyph);
+    let title = TextStyle { size: 26.0, weight: 600, color: WHITE, ..TextStyle::default() };
+    p.text(tr(page.title), RectF { x: x + 44.0, y: TITLE_Y, w: w - 44.0, h: 38.0 }, &title);
+    let sub = TextStyle { size: 13.0, color: faint(0xA4), ..TextStyle::default() };
+    p.text(tr(page.subtitle), RectF { x: x + 44.0, y: SUBTITLE_Y, w: w - 44.0, h: 20.0 }, &sub);
 }
 
 /// Between two settings' cards in a group.
@@ -1150,13 +1289,15 @@ pub fn aurora(p: &mut Painter, w: f32, h: f32) {
 }
 
 fn draw_data(p: &mut Painter, ptr: &Pointer, r: RectF, hits: &mut Vec<(RectF, Hit)>) {
-    let mono = TextStyle { size: 12.0, color: faint(0xD8), mono: true, ..TextStyle::default() };
+    let field = RectF { x: r.x + INSET, y: r.y + 52.0, w: r.w - 2.0 * INSET, h: 28.0 };
+    widgets::input_box(p, field, false);
+    let mono = TextStyle { size: 12.0, color: faint(0xDC), mono: true, ellipsis: true, ..TextStyle::default() };
     let dir = config::data_dir();
-    p.text(&dir.to_string_lossy(), RectF { x: r.x + INSET, y: r.y + 58.0, w: r.w - 2.0 * INSET, h: 18.0 }, &mono);
-    draw_buttons(p, ptr, r.x + INSET, r.y + 86.0, [(tr("Open data folder"), Hit::OpenData), (tr("Open config file"), Hit::OpenConfig)], hits);
+    p.text(&dir.to_string_lossy(), RectF { x: field.x + 10.0, w: field.w - 20.0, ..field }, &mono);
+    draw_buttons(p, ptr, r.x + INSET, r.y + 90.0, [(tr("Open data folder"), Hit::OpenData), (tr("Open config file"), Hit::OpenConfig)], hits);
     let ident = if crate::notifications::listener::has_package_identity() { tr("Notifications: set up") } else { tr("Notifications: not set up yet: see the Notifications tab") };
     let st = TextStyle { size: 11.5, color: faint(0x88), ..TextStyle::default() };
-    p.text(ident, RectF { x: r.x + INSET, y: r.y + 124.0, w: r.w - 2.0 * INSET, h: 18.0 }, &st);
+    p.text(ident, RectF { x: r.x + INSET, y: r.y + 128.0, w: r.w - 2.0 * INSET, h: 18.0 }, &st);
 }
 
 fn draw_buttons<const N: usize>(p: &mut Painter, ptr: &Pointer, mut x: f32, y: f32, all: [(&str, Hit); N], hits: &mut Vec<(RectF, Hit)>) {

@@ -42,21 +42,20 @@ impl Pointer {
     }
 }
 
-/// Corners: cards, the controls in them, and the parts of those controls
-/// (Windows' own: 4 px for controls, a little more for cards).
-pub const R_CARD: f32 = 6.0;
-pub const R_CONTROL: f32 = 4.0;
-pub const R_INNER: f32 = 3.0;
+/// Corners: cards, controls, and inner parts in a crisp Windows 11 / tactile style.
+pub const R_CARD: f32 = 10.0;
+pub const R_CONTROL: f32 = 6.0;
+pub const R_INNER: f32 = 4.0;
 /// From a card's edge to what is in it.
 pub const INSET: f32 = 18.0;
 
-/// A card's layer over the window, and its fine darker edge.
-const CARD_FILL: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0x0D);
-const CARD_EDGE: Rgba = Rgba(0, 0, 0, 0x38);
-/// The knob of a switch that is on: text on the accent colour.
-const INK: Rgba = Rgba(0, 0, 0, 0xFF);
+const CARD_FILL: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0x0B);
+const CARD_EDGE: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0x18);
+/// Recessed input / well fill and border.
+const WELL_FILL: Rgba = Rgba(0x00, 0x00, 0x00, 0x42);
+const WELL_EDGE: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0x1A);
 /// A slider's thumb.
-const THUMB: Rgba = Rgba(0x45, 0x45, 0x45, 0xFF);
+const THUMB: Rgba = Rgba(0x2B, 0x2D, 0x35, 0xFF);
 
 /// White at `a`, brighter under the pointer and a little less so while pressed.
 pub fn lit(a: u8, look: Look) -> Rgba {
@@ -67,10 +66,18 @@ pub fn lit(a: u8, look: Look) -> Rgba {
     })
 }
 
-/// A settings card: a lighter layer over the window with a fine darker edge.
+/// A softly lit panel with a fine rim.
 pub fn card(p: &mut Painter, r: RectF) {
     p.round_rect(r, R_CARD, CARD_FILL);
+    p.sheen(r, R_CARD, WHITE, 6);
     p.round_rect_stroke(r, R_CARD, 1.0, CARD_EDGE);
+}
+
+/// A recessed custom input-style box (for paths, values, and read-only fields).
+pub fn input_box(p: &mut Painter, r: RectF, focused: bool) {
+    p.round_rect(r, R_CONTROL, WELL_FILL);
+    let edge = if focused { p.theme.accent } else { WELL_EDGE };
+    p.round_rect_stroke(r, R_CONTROL, 1.0, edge);
 }
 
 /// A card under the pointer, over its usual layer. Pressed looks the same:
@@ -78,7 +85,8 @@ pub fn card(p: &mut Painter, r: RectF) {
 /// on it shows the press instead.
 pub fn card_lit(p: &mut Painter, r: RectF, look: Look) {
     if look != Look::Idle {
-        p.round_rect(r, R_CARD, faint(0x06));
+        p.round_rect(r, R_CARD, faint(0x08));
+        p.round_rect_stroke(r, R_CARD, 1.0, faint(0x1E));
     }
 }
 
@@ -89,14 +97,15 @@ pub fn hairline(p: &mut Painter, x: f32, y: f32, w: f32) {
 
 /// A page's icon: its glyph in white on its own colour.
 pub fn tile(p: &mut Painter, r: RectF, colour: Rgba, glyph: char) {
-    let radius = r.h * 0.3;
+    let radius = r.h * 0.28;
     p.round_rect(r, radius, colour);
-    p.sheen(r, radius, WHITE, 0x40);
-    p.icon(glyph, r, r.h * 0.54, WHITE);
+    p.sheen(r, radius, WHITE, 0x38);
+    p.round_rect_stroke(r, radius, 0.8, faint(0x28));
+    p.icon(glyph, r, r.h * 0.56, WHITE);
 }
 
-pub const SWITCH_W: f32 = 40.0;
-const SWITCH_H: f32 = 20.0;
+pub const SWITCH_W: f32 = 46.0;
+const SWITCH_H: f32 = 24.0;
 
 /// An on/off switch with its right edge at `right`; returns its rect.
 pub fn switch(p: &mut Painter, right: f32, cy: f32, on: bool) -> RectF {
@@ -140,28 +149,30 @@ pub fn switch_at(p: &mut Painter, right: f32, cy: f32, on: f32, look: Look) -> R
     let on = on.clamp(0.0, 1.0);
     let t = RectF { x: right - SWITCH_W, y: cy - SWITCH_H / 2.0, w: SWITCH_W, h: SWITCH_H };
     let r = SWITCH_H / 2.0;
-    // The off track fades out as the accent fades in.
+    // The recessed off track fades out as the accent track fades in.
     if on < 1.0 {
         let fill = match look {
-            Look::Idle => 0x06,
-            Look::Hover => 0x0F,
-            Look::Pressed => 0x0A,
+            Look::Idle => Rgba(0x08, 0x09, 0x0D, 0x90),
+            Look::Hover => Rgba(0x14, 0x16, 0x1C, 0xA8),
+            Look::Pressed => Rgba(0x0E, 0x10, 0x15, 0xA0),
         };
-        p.round_rect(t, r, fade(faint(fill), 1.0 - on));
-        p.round_rect_stroke(t, r, 1.0, fade(faint(if look == Look::Idle { 0x9E } else { 0xC5 }), 1.0 - on));
+        p.round_rect(t, r, fade(fill, 1.0 - on));
+        p.round_rect_stroke(t, r, 1.0, fade(faint(if look == Look::Idle { 0x48 } else { 0x74 }), 1.0 - on));
     }
     if on > 0.0 {
         let accent = p.theme.accent;
         let fill = match look {
             Look::Idle => accent,
-            Look::Hover => blend(accent, WHITE, 0.1),
-            Look::Pressed => blend(accent, Rgba(0, 0, 0, 0xFF), 0.2),
+            Look::Hover => blend(accent, WHITE, 0.12),
+            Look::Pressed => blend(accent, Rgba(0, 0, 0, 0xFF), 0.18),
         };
         p.round_rect(t, r, fade(fill, on));
+        p.round_rect_stroke(t, r, 1.0, fade(faint(0x36), on));
     }
     let (k, kr) = knob(t, on, look);
-    let off = faint(if look == Look::Idle { 0xC5 } else { 0xE6 });
-    p.round_rect(k, kr, blend(off, INK, on));
+    p.sheen(t, r, WHITE, 20);
+    p.round_rect(RectF { y: k.y + 1.0, ..k }.inset(-0.5), kr + 0.5, Rgba(0, 0, 0, 72));
+    p.round_rect(k, kr, blend(faint(0xDC), WHITE, on));
     t
 }
 
@@ -180,7 +191,7 @@ pub const SWITCH_WORDS_GAP: f32 = 12.0;
 /// toward the middle while pressed.
 fn knob(track: RectF, on: f32, look: Look) -> (RectF, f32) {
     let r = track.h / 2.0;
-    let kr = if look == Look::Idle { 6.0 } else { 7.0 };
+    let kr = if look == Look::Idle { 8.5 } else { 9.0 };
     let stretch = if look == Look::Pressed { 3.0 } else { 0.0 };
     let left = track.x + r - kr;
     let right = track.x + track.w - r - kr - stretch;
@@ -213,8 +224,8 @@ pub fn segments_width(p: &Painter, labels: &[&str]) -> f32 {
 pub fn segments(p: &mut Painter, ptr: &Pointer, x: f32, cy: f32, labels: &[&str], chosen: Option<usize>) -> Vec<RectF> {
     let widths = segment_widths(p, labels);
     let bg = RectF { x, y: cy - SEG_H / 2.0, w: widths.iter().sum::<f32>() + 2.0 * SEG_PAD, h: SEG_H };
-    p.round_rect(bg, R_CONTROL, faint(0x0B));
-    p.round_rect_stroke(bg, R_CONTROL, 1.0, faint(0x12));
+    p.round_rect(bg, R_CONTROL, WELL_FILL);
+    p.round_rect_stroke(bg, R_CONTROL, 1.0, WELL_EDGE);
     let mut sx = bg.x + SEG_PAD;
     let mut out = Vec::with_capacity(labels.len());
     for (i, (label, w)) in labels.iter().zip(widths).enumerate() {
@@ -260,17 +271,24 @@ const THUMB_R: f32 = 10.0;
 pub fn slider(p: &mut Painter, track: RectF, frac: f32, look: Look) {
     let accent = p.theme.accent;
     let cy = track.y + track.h / 2.0;
-    let bar = RectF { x: track.x, y: cy - 2.0, w: track.w, h: 4.0 };
-    p.round_rect(bar, 2.0, faint(0x60));
-    let x = track.x + track.w * frac.clamp(0.0, 1.0);
-    p.round_rect(RectF { w: (x - track.x).max(4.0), ..bar }, 2.0, accent);
+    let bar = RectF { x: track.x, y: cy - 3.0, w: track.w, h: 6.0 };
+    p.round_rect(bar, 3.0, WELL_FILL);
+    p.round_rect_stroke(bar, 3.0, 1.0, faint(0x16));
+    let f = frac.clamp(0.0, 1.0);
+    let x = track.x + track.w * f;
+    let fill_w = (x - track.x).max(6.0);
+    let active = RectF { w: fill_w, ..bar };
+    p.round_rect(active, 3.0, accent);
+    p.sheen(active, 3.0, WHITE, 32);
+    // Soft shadow under the thumb, then dark metallic body, crisp rim and accent core.
+    p.circle(x, cy + 1.0, THUMB_R + 1.0, Rgba(0, 0, 0, 0x55));
     p.circle(x, cy, THUMB_R, THUMB);
     let ring = RectF { x: x - THUMB_R, y: cy - THUMB_R, w: 2.0 * THUMB_R, h: 2.0 * THUMB_R };
-    p.round_rect_stroke(ring, THUMB_R, 1.0, faint(0x14));
+    p.round_rect_stroke(ring, THUMB_R, 1.2, faint(if look == Look::Idle { 0x38 } else { 0x60 }));
     let dot = match look {
-        Look::Idle => 5.0,
+        Look::Idle => 4.5,
         Look::Hover => 6.0,
-        Look::Pressed => 4.0,
+        Look::Pressed => 3.5,
     };
     p.circle(x, cy, dot, accent);
 }
@@ -285,12 +303,13 @@ pub fn button(p: &mut Painter, ptr: &Pointer, x: f32, y: f32, label: &str) -> Re
     let b = RectF { x, y, w: p.text_width(label, &st).ceil() + 2.0 * BUTTON_ROOM, h: BUTTON_H };
     let look = ptr.look(b);
     let fill = match look {
-        Look::Idle => 0x0F,
-        Look::Hover => 0x15,
-        Look::Pressed => 0x08,
+        Look::Idle => 0x12,
+        Look::Hover => 0x1C,
+        Look::Pressed => 0x0A,
     };
     p.round_rect(b, R_CONTROL, faint(fill));
-    p.round_rect_stroke(b, R_CONTROL, 1.0, faint(0x12));
+    p.sheen(b, R_CONTROL, WHITE, if look == Look::Pressed { 6 } else { 14 });
+    p.round_rect_stroke(b, R_CONTROL, 1.0, faint(if look == Look::Hover { 0x2C } else { 0x1A }));
     let words = if look == Look::Pressed { TextStyle { color: faint(0xC8), ..st } } else { st };
     p.text(label, b, &words);
     b
