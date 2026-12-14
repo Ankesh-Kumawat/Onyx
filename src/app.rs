@@ -224,17 +224,35 @@ fn live_title_area(full: RectF) -> RectF {
     RectF { x, w: (end - x).max(0.0), ..full }
 }
 
-/// The song's title over its artist, each cut short with "…".
-fn draw_live_title(p: &mut Painter, area: RectF, l: &crate::panels::Live, theme: &crate::config::Theme) {
-    let mid = area.y + area.h / 2.0;
-    let title = TextStyle { size: 12.0, weight: 600, color: theme.text, ..TextStyle::default() };
-    if l.artist.is_empty() {
-        p.text(&l.title, RectF { y: mid - 8.0, h: 16.0, ..area }, &title);
-        return;
+/// Return the clock's share of the slide and the next redraw delay.
+/// Long holds use one timer wakeup. Only the transition needs short frames.
+fn music_slide(elapsed: u64) -> (f32, u32) {
+    let phase = elapsed % 9_000;
+    let ease = |ms: u64| {
+        let t = ms as f32 / 300.0;
+        t * t * (3.0 - 2.0 * t)
+    };
+    match phase {
+        0..5700 => (0.0, (5700 - phase) as u32),
+        5700..6000 => (ease(phase - 5700), 20),
+        6000..8700 => (1.0, (8700 - phase) as u32),
+        _ => (1.0 - ease(phase - 8700), 20),
     }
-    p.text(&l.title, RectF { y: mid - 15.0, h: 15.0, ..area }, &title);
-    let artist = TextStyle { size: 11.0, color: theme.subtext, ..TextStyle::default() };
-    p.text(&l.artist, RectF { y: mid, h: 14.0, ..area }, &artist);
+}
+
+fn draw_music_strip(p: &mut Painter, area: RectF, live: &crate::panels::Live, theme: &crate::config::Theme, now: u64) {
+    if area.w <= 0.0 { return; }
+    let slide = if live.title.is_empty() { 1.0 } else { music_slide(now.saturating_sub(live.since_ms)).0 };
+    let style = TextStyle { size: 12.0, weight: 600, color: theme.text, align: crate::ui::painter::Align::Center, ..TextStyle::default() };
+    p.push_clip(area);
+    if slide < 1.0 {
+        p.text(&live.title, RectF { y: area.y - (slide * area.h).round(), ..area }, &style);
+    }
+    if slide > 0.0 {
+        let clock = RectF { y: area.y + ((1.0 - slide) * area.h).round(), ..area };
+        p.text(&clock::clock_text().0, clock, &style);
+    }
+    p.pop_clip();
 }
 
 /// The closed island with nothing going on: the time, the day (or what is
@@ -880,7 +898,7 @@ impl App {
         let live = self.panels.iter().find_map(|p| p.live());
         let glow = slim_glow(live.as_ref().map(|l| l.color), self.cfg.current.music.tint);
         // Without a picture there is no colour of its own to take.
-        self.follow_music_colour(live.as_ref().filter(|l| l.art.is_some()).map(|l| l.color));
+        self.follow_music_colour(live.as_ref().filter(|l| l.has_cover).map(|l| l.color));
         let panels = &mut self.panels;
         let mut hits = Vec::new();
         let res = draw_on(self.visual.content_surface(), &self.dev.dwrite, &self.text, &theme, self.monitor.scale, |p| {
@@ -915,7 +933,7 @@ impl App {
                             None => p.icon('\u{E8D6}', r, 13.0, l.color),
                         }
                         if size == SizeClass::Music {
-                            draw_live_title(p, live_title_area(full), l, &theme);
+                            draw_music_strip(p, live_title_area(full), l, &theme, Self::now_ms());
                         }
                     }
                 }
@@ -955,6 +973,14 @@ impl App {
             if self.size == SizeClass::Idle {
                 let counting = self.panels.iter().any(|p| p.countdown().is_some());
                 SetTimer(Some(self.hwnd()), TIMER_IDLE, if counting { COUNTDOWN_MS } else { clock::delay_now() }, None);
+            } else if self.size == SizeClass::Music && !self.paused && self.presence != Presence::Hidden {
+                if let Some(live) = self.panels.iter().find_map(|p| p.live()) {
+                    let delay = if live.title.is_empty() { clock::delay_now() }
+                        else { music_slide(Self::now_ms().saturating_sub(live.since_ms)).1 };
+                    SetTimer(Some(self.hwnd()), TIMER_IDLE, delay, None);
+                } else {
+                    let _ = KillTimer(Some(self.hwnd()), TIMER_IDLE);
+                }
             } else {
                 let _ = KillTimer(Some(self.hwnd()), TIMER_IDLE);
             }
@@ -1167,9 +1193,9 @@ impl App {
         (x as f32 / self.monitor.scale, y as f32 / self.monitor.scale)
     }
 
-    fn drag_to(&mut self, x: f32, done: bool) {
+    fn drag_to(&mut self, x: f32, y: f32, done: bool) {
         let Some((r, base)) = &self.dragging else { return };
-        let f = ((x - r.x) / r.w).clamp(0.0, 1.0);
+        let f = crate::ui::hit::drag_fraction(base, *r, x, y);
         let a = drag_action(base, f, done);
         self.panel_action(&a);
     }
@@ -1254,6 +1280,7 @@ impl App {
                 self.push_popup(PopupKind::Error(e.to_string()));
             }
             AppEvent::AudioDeviceChanged => {
+                self.route_to_panels(&e);
                 if let Some(a) = &mut self.audio {
                     a.rebind();
                 }
@@ -1269,7 +1296,8 @@ impl App {
             AppEvent::BluetoothConnected { name, battery } if self.cfg.current.popups.bluetooth => {
                 self.push_popup(PopupKind::Bluetooth { name, battery });
             }
-            AppEvent::Media(_)
+            AppEvent::Media(..)
+            | AppEvent::MusicOutputs(..)
             | AppEvent::Lyrics { .. }
             | AppEvent::Weather { .. }
             | AppEvent::TimerEnded(_)
@@ -1714,7 +1742,7 @@ impl App {
                         SetCapture(self.hwnd());
                     }
                     self.dragging = Some((h.rect, h.action.clone()));
-                    self.drag_to(x, false);
+                    self.drag_to(x, y, false);
                 }
                 self.press = hit_test(&self.hits, x, y).and_then(|h| drag_out(&h.action)).map(|a| (x, y, a));
                 if self.dragging.is_none() && self.size == SizeClass::Expanded && self.with_active(|p, ctx| p.on_press(x, y, ctx)) {
@@ -1749,7 +1777,7 @@ impl App {
                 None
             }
             WM_TIMER if wparam.0 == TIMER_IDLE => {
-                // The next minute (redrawing sets the timer again).
+                // The clock, countdown or music slide sets its next deadline on redraw.
                 self.redraw();
                 Some(LRESULT(0))
             }
@@ -1911,8 +1939,8 @@ impl App {
                 Some(LRESULT(0))
             }
             WM_MOUSEMOVE if self.dragging.is_some() => {
-                let (x, _) = self.dip_from_lparam(lparam);
-                self.drag_to(x, false);
+                let (x, y) = self.dip_from_lparam(lparam);
+                self.drag_to(x, y, false);
                 Some(LRESULT(0))
             }
             WM_MOUSEMOVE => {
@@ -2018,8 +2046,8 @@ impl App {
                 if self.dragging.is_some() {
                     // Finished before letting go: that runs WM_CAPTURECHANGED
                     // at once, which drops the drag.
-                    let (x, _) = self.dip_from_lparam(lparam);
-                    self.drag_to(x, true);
+                    let (x, y) = self.dip_from_lparam(lparam);
+                    self.drag_to(x, y, true);
                     self.dragging = None;
                     unsafe {
                         let _ = ReleaseCapture();
@@ -2187,11 +2215,11 @@ mod tests {
 
     #[test]
     fn the_song_title_goes_between_the_cover_and_the_bars() {
-        let full = RectF { x: 12.0, y: 0.0, w: 326.0, h: 34.0 };
+        let full = RectF { x: 12.0, y: 0.0, w: 176.0, h: 34.0 };
         let t = live_title_area(full);
         assert!(t.x >= full.x + LIVE_PAD + LIVE_ART, "after the cover");
         assert!(t.x + t.w <= full.x + full.w - LIVE_PAD - LIVE_BARS_W, "before the bars");
-        assert!(t.w > 200.0, "room for a title");
+        assert!(t.w > 80.0, "room for a title");
     }
 
     #[test]
@@ -2227,6 +2255,15 @@ mod tests {
 
     fn notice(aumid: &str) -> PopupKind {
         PopupKind::Notification { app: "App".into(), title: "Hi".into(), aumid: aumid.into() }
+    }
+
+    #[test]
+    fn the_pill_opens_with_the_song_and_returns_after_the_clock() {
+        assert_eq!(music_slide(0), (0.0, 5700));
+        assert_eq!(music_slide(5850), (0.5, 20));
+        assert_eq!(music_slide(6000), (1.0, 2700));
+        assert_eq!(music_slide(8850), (0.5, 20));
+        assert_eq!(music_slide(9000), music_slide(0));
     }
 
     #[test]

@@ -100,6 +100,27 @@ comments and order stay.
 
 Every file starts with a `//!` comment saying what it is for. Read that first.
 
+## Music
+
+The island reads Windows media sessions. A preferred player wins while
+playing or when all players are paused. Otherwise the most recently active
+playing session wins. Cover art is keyed by player, title, artist and album.
+Click the source pill for compact chips in place of the waveform. The volume
+fader uses inverted Y in `ui/hit.rs`. Seeking still uses X. The closed music
+pill keeps its configured width. TIMER_IDLE alternates a single song title
+for six seconds with the time for three, with short redraws during slides.
+Without a title only the clock appears. Cover art falls back to an app icon.
+Audio-only playback shows device, session age and recent output peak.
+Choose a chip to temporarily pin an app, including a paused player.
+Automatic restores the configured preference. The choice expires when the
+app's session disappears. Multiple tabs from one app share a choice.
+
+`music/meter.rs` uses Core Audio session callbacks on an MTA worker. It
+checks for sustained peaks briefly on stream changes and samples levels
+while Music is open. A fine, tapered curve shows the 72 most recent peaks.
+Audio-only sources on the default output offer volume and mute. They never
+send lyrics requests or transport commands. No audio samples are recorded.
+
 ## Glass
 
 `render/glass.rs` layers directional shading, a spring-driven radial reflection

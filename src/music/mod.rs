@@ -3,6 +3,7 @@
 
 pub mod empty;
 pub mod lyrics;
+mod meter;
 pub mod panel;
 pub mod session;
 pub mod timeline;

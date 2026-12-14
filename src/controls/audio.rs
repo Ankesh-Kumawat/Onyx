@@ -128,16 +128,24 @@ impl Audio {
         Ok(())
     }
 
+    pub(crate) fn session_manager(&self) -> Result<IAudioSessionManager2> {
+        unsafe { self.enumerator.GetDefaultAudioEndpoint(eRender, eConsole)?.Activate(CLSCTX_ALL, None) }
+    }
+
     /// The default speakers' live app sessions, without Windows' own sounds.
     fn sessions(&self) -> Vec<(Session, ISimpleAudioVolume)> {
         let read = || -> Result<Vec<(Session, ISimpleAudioVolume)>> {
-            let device = unsafe { self.enumerator.GetDefaultAudioEndpoint(eRender, eConsole)? };
-            let manager: IAudioSessionManager2 = unsafe { device.Activate(CLSCTX_ALL, None)? };
+            let manager = self.session_manager()?;
             let list = unsafe { manager.GetSessionEnumerator()? };
             let n = unsafe { list.GetCount()? };
             Ok((0..n).filter_map(|i| session(unsafe { list.GetSession(i) }.ok()?.cast().ok()?)).collect())
         };
         read().unwrap_or_default()
+    }
+
+    pub(crate) fn default_output_name(&self) -> Option<String> {
+        let device = unsafe { self.enumerator.GetDefaultAudioEndpoint(eRender, eConsole) }.ok()?;
+        friendly_name(&device)
     }
 
     pub fn list_outputs(&self) -> Vec<Output> {

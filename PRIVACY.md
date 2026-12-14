@@ -15,7 +15,7 @@ PC.
 | Your notifications, if Windows gives it access | to show them in the island | not saved |
 | Which app is in front and which run behind it | screen time: names of apps and minutes | at most 14 days |
 | Wi-Fi networks nearby, when you open their list | to show and join them. Windows counts this as your location and asks you first | not saved |
-| What plays on your PC | the music tab | not saved |
+| What plays on your PC, app names and output peak levels | the music tab and live indicator | kept in memory only, no audio recording |
 | Notes and reminders you write | to show them and remind you | until you delete them; reminders until a week after their time |
 | The link of each calendar you follow | to show its events | until you remove it, always encrypted for your Windows account; the events are not saved |
 | Files you put on the shelf | to drag them out again | only where they are, not the files |

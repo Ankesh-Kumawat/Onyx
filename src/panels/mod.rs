@@ -213,12 +213,13 @@ pub trait Panel {
 
 /// What the closed island shows for a live activity.
 pub struct Live {
+    pub since_ms: u64,
+    pub has_cover: bool,
     pub art: Option<windows::Win32::Graphics::Direct2D::ID2D1Bitmap1>,
     pub color: crate::config::Rgba,
     pub playing: bool,
-    /// The song and who sings it, for the wider closed island.
+    /// Empty when the source has no song metadata.
     pub title: String,
-    pub artist: String,
 }
 
 #[cfg(test)]

@@ -279,8 +279,18 @@ bin in the tab deletes what was counted.
 **I see every notification twice.** Windows still shows its own banner. Turn
 off "Show notification banners" in Windows Settings, System, Notifications.
 
-**A song doesn't show up.** The app that plays it must appear in Windows' own
-media controls. Browsers, Spotify and most players do.
+**How do I switch players?** Click the player name above the song. Choose
+Automatic to follow playback again. Drag the vertical slider up for more
+volume or tap the speaker to mute. Drag across the waveform to seek on
+a track with a known duration. The pill keeps its size and alternates between
+a single song title and the time. Turn off "Song title on the closed island" for an
+icon and bars only.
+
+**Why do I see Live audio?** Apps without Windows media controls can still
+show up when they make sustained sound on the default output. You can mute
+them or adjust their volume. Windows doesn't supply their song details or
+transport controls. Session time counts from detection, and Peak shows the
+recent output level in dBFS. Games and calls can also appear here.
 
 **Something is wrong.**
 [Open an issue](https://github.com/Rover1218/PixelPerch/issues) and say what

@@ -195,7 +195,7 @@ pub fn pages() -> Vec<Page> {
                 ),
                 row(
                     k!("Song title on the closed island"),
-                    k!("Wider while music plays, with the title and artist beside the cover"),
+                    k!("Alternate the song and clock beside the cover"),
                     toggle("island", "music_title", |c| c.island.music_title),
                 ),
                 row(k!("Language"), k!("Of the words in the island, the dock and Settings"), Control::Language),

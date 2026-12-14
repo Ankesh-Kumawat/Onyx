@@ -72,7 +72,7 @@ struct State {
     manager: Option<Manager>,
     sessions: Vec<Tracked>,
     /// The track the picture is for.
-    art_key: Option<(String, String)>,
+    art_key: Option<(String, String, String, String)>,
     art: Option<Arc<Vec<u8>>>,
     /// The last track's picture: a browser gives it a little longer.
     art_before: Option<Arc<Vec<u8>>>,
@@ -80,6 +80,7 @@ struct State {
     art_tries: u8,
     art_pending: bool,
     last_sent: Option<Option<MediaSnapshot>>,
+    players: Vec<(String, bool)>,
 }
 
 /// Wait between looks for art that arrives after the title.
@@ -95,6 +96,7 @@ struct Shown {
 
 struct Shared {
     tx: EventSender,
+    manual: Mutex<Option<String>>,
     state: Mutex<State>,
     shown: Mutex<Shown>,
 }
@@ -120,7 +122,12 @@ fn datetime_to_tick_ms(universal: i64) -> u64 {
 
 impl MusicService {
     pub fn start(tx: EventSender) -> Self {
-        let shared = Arc::new(Shared { tx, state: Mutex::new(State::default()), shown: Mutex::new(Shown::default()) });
+        let shared = Arc::new(Shared {
+            tx,
+            manual: Mutex::new(None),
+            state: Mutex::new(State::default()),
+            shown: Mutex::new(Shown::default()),
+        });
         let weak = Arc::downgrade(&shared);
         if let Ok(mut live) = LIVE.lock() {
             *live = Some(weak.clone());
@@ -137,6 +144,16 @@ impl MusicService {
             log::debug(&format!("music thread failed: {e}"));
         }
         MusicService { shared }
+    }
+
+    /// Temporary selection does not rewrite the user's Settings preference.
+    pub fn select(&self, player: Option<String>) {
+        // Record clicks in order even if refresh workers start out of order.
+        if let Ok(mut selected) = self.shared.manual.lock() {
+            *selected = player;
+        }
+        let weak = Arc::downgrade(&self.shared);
+        crate::net::spawn("music-select", move || refresh(&weak));
     }
 
     /// Sends a button press to the shown session. Never blocks the caller.
@@ -280,7 +297,23 @@ fn refresh(weak: &Weak<Shared>) {
         .collect();
     // Prefer exactly Windows' current session object when ids repeat (browser tabs).
     let player = PLAYER.lock().map(|p| p.clone()).unwrap_or_default();
-    let pick = prefer(&states, &player).or_else(|| {
+    let mut players: Vec<(String, bool)> = Vec::new();
+    for s in &states {
+        if s.id.is_empty() { continue; }
+        if let Some((_, active)) = players.iter_mut().find(|(id, _)| *id == s.id) {
+            *active |= s.playing;
+        } else {
+            players.push((s.id.clone(), s.playing));
+        }
+    }
+    let manual = shared.manual.lock().ok().and_then(|mut selected| {
+        let id = selected.as_ref()?;
+        let index = states.iter().enumerate().filter(|(_, s)| &s.id == id)
+            .max_by_key(|(_, s)| (s.playing, s.last_active_ms)).map(|(i, _)| i);
+        if index.is_none() { *selected = None; }
+        index
+    });
+    let pick = manual.or_else(|| prefer(&states, &player)).or_else(|| {
         pick_session(&states, current_id.as_deref()).map(|i| if !states[i].playing && current.is_some() { current.unwrap_or(i) } else { i })
     });
 
@@ -301,14 +334,13 @@ fn refresh(weak: &Weak<Shared>) {
         };
     }
     let retry = snap.is_some() && wants_art_retry(&mut st);
-    let changed = st.last_sent.as_ref() != Some(&snap);
+    let changed = st.last_sent.as_ref() != Some(&snap) || st.players != players;
     if changed {
+        st.players = players.clone();
         st.last_sent = Some(snap.clone());
+        shared.tx.send(AppEvent::Media(snap, players));
     }
     drop(st);
-    if changed {
-        shared.tx.send(AppEvent::Media(snap));
-    }
     if retry {
         let w = weak.clone();
         let spawned = std::thread::Builder::new().name("music-art".into()).spawn(move || {
@@ -344,10 +376,11 @@ fn wants_art_retry(st: &mut State) -> bool {
 
 fn snapshot(st: &mut State, i: usize) -> Option<MediaSnapshot> {
     let t = &st.sessions[i];
-    let props = t.session.TryGetMediaPropertiesAsync().ok()?.join().ok()?;
-    let title = props.Title().map(|h| h.to_string_lossy()).unwrap_or_default();
-    let artist = props.Artist().map(|h| h.to_string_lossy()).unwrap_or_default();
-    let album = props.AlbumTitle().map(|h| h.to_string_lossy()).unwrap_or_default();
+    // Some players publish the controls before they have a title or cover.
+    let props = t.session.TryGetMediaPropertiesAsync().ok().and_then(|op| op.join().ok());
+    let title = props.as_ref().and_then(|p| p.Title().ok()).map(|h| h.to_string_lossy()).unwrap_or_default();
+    let artist = props.as_ref().and_then(|p| p.Artist().ok()).map(|h| h.to_string_lossy()).unwrap_or_default();
+    let album = props.as_ref().and_then(|p| p.AlbumTitle().ok()).map(|h| h.to_string_lossy()).unwrap_or_default();
     let info = t.session.GetPlaybackInfo().ok();
     let rate = info.as_ref().and_then(|p| p.PlaybackRate().ok()).and_then(|r| r.Value().ok()).unwrap_or(1.0);
     let (position_ms, duration_ms, updated_at_ms) = match t.session.GetTimelineProperties() {
@@ -367,7 +400,7 @@ fn snapshot(st: &mut State, i: usize) -> Option<MediaSnapshot> {
     let playing = t.playing;
     let app_id = t.id.clone();
 
-    let key = (title.clone(), artist.clone());
+    let key = (app_id.clone(), title.clone(), artist.clone(), album.clone());
     if st.art_key.as_ref() != Some(&key) {
         st.art_before = st.art.take().or(st.art_before.take());
         st.art_key = Some(key);
@@ -377,7 +410,7 @@ fn snapshot(st: &mut State, i: usize) -> Option<MediaSnapshot> {
     // it is read again until the last late look.
     if st.art_tries <= ART_RETRIES {
         let settled = st.art_tries == ART_RETRIES && !st.art_pending;
-        let read = read_thumbnail(&props).map(Arc::new);
+        let read = props.as_ref().and_then(read_thumbnail).map(Arc::new);
         st.art = choose_art(read, st.art.take(), st.art_before.as_ref(), settled);
         if settled {
             st.art_tries += 1;

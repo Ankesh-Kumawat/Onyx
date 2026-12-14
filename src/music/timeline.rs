@@ -53,8 +53,7 @@ pub fn pick_session(list: &[SessionState], current: Option<&str>) -> Option<usiz
         .or_else(|| most_recent(false))
 }
 
-/// The session of the player the user chose (#27), when it has one: among
-/// several of its own (browser tabs), the playing one, else the latest.
+/// Prefer the chosen player while it plays or when all players are paused.
 pub fn prefer(list: &[SessionState], player: &str) -> Option<usize> {
     if player.is_empty() {
         return None;
@@ -63,6 +62,7 @@ pub fn prefer(list: &[SessionState], player: &str) -> Option<usize> {
         .enumerate()
         .filter(|(_, s)| s.id.eq_ignore_ascii_case(player))
         .max_by_key(|(_, s)| (s.playing, s.last_active_ms))
+        .filter(|(_, s)| s.playing || !list.iter().any(|other| other.playing))
         .map(|(i, _)| i)
 }
 
@@ -96,9 +96,13 @@ mod tests {
     }
 
     #[test]
-    fn the_chosen_player_is_shown_even_while_another_plays() {
+    fn a_paused_preference_yields_to_music_and_returns_when_it_plays() {
         let list = [session("Chrome", true, 50), session("ytm.exe", false, 10), session("ytm.exe", false, 20)];
-        assert_eq!(prefer(&list, "YTM.exe"), Some(2));
+        assert_eq!(prefer(&list, "YTM.exe"), None);
+        assert_eq!(pick_session(&list, Some("ytm.exe")), Some(0));
+        assert_eq!(prefer(&list[1..], "YTM.exe"), Some(1));
+        let concurrent = [session("Chrome", true, 50), session("ytm.exe", true, 10)];
+        assert_eq!(prefer(&concurrent, "YTM.exe"), Some(1));
         assert_eq!(prefer(&list, ""), None);
         assert_eq!(prefer(&list, "Spotify.exe"), None, "not open: the usual rule picks");
         let both = [session("ytm.exe", false, 90), session("ytm.exe", true, 10)];

@@ -10,6 +10,9 @@ pub enum Action {
     /// Put the fetched update in place.
     Update,
     Music(crate::music::MusicAction),
+    MusicSources,
+    MusicSource(usize),
+    MusicPage,
     /// While dragging a seek bar: the fraction under the pointer.
     SeekPreview(f32),
     Task(crate::taskmgr::panel::TaskAction),
@@ -44,6 +47,15 @@ pub struct HitRegion {
     pub action: Action,
     /// The region can start a drag (clipboard drag-out).
     pub drag: bool,
+}
+
+/// Music volume rises bottom to top. Seek and Quick Controls stay horizontal.
+pub fn drag_fraction(base: &Action, r: RectF, x: f32, y: f32) -> f32 {
+    let f = match base {
+        Action::VolumeBar => 1.0 - (y - r.y) / r.h.max(1.0),
+        _ => (x - r.x) / r.w.max(1.0),
+    };
+    f.clamp(0.0, 1.0)
 }
 
 /// What a drag on a `drag` region reports at fraction `f` across it;
@@ -81,6 +93,15 @@ mod tests {
     use super::*;
     use crate::layout::RectF;
     use crate::panels::PanelId;
+
+    #[test]
+    fn volume_rises_up_and_seeking_stays_horizontal() {
+        let r = RectF { x: 5.0, y: 20.0, w: 20.0, h: 60.0 };
+        assert_eq!(drag_fraction(&Action::VolumeBar, r, 5.0, 0.0), 1.0);
+        assert_eq!(drag_fraction(&Action::VolumeBar, r, 25.0, 50.0), 0.5);
+        assert_eq!(drag_fraction(&Action::VolumeBar, r, 10.0, 100.0), 0.0);
+        assert_eq!(drag_fraction(&Action::Music(crate::music::MusicAction::Seek(0.0)), r, 10.0, 20.0), 0.25);
+    }
 
     #[test]
     fn dragging_the_music_volume_bar_sets_the_volume_not_a_seek() {
