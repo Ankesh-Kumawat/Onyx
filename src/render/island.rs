@@ -5,6 +5,7 @@
 //! └── island (ContainerVisual, rounded geometric clip)
 //!     ├── backdrop (SpriteVisual: host-backdrop blur, or solid colour)
 //!     ├── tint     (SpriteVisual: theme tint colour over the blur)
+//!     ├── glass    (directional tint, moving light and edge reflections)
 //!     ├── hl_layer (ContainerVisual, pinned to the window like content)
 //!     │   └── hl   (SpriteVisual: rounded hover highlight; taskbar)
 //!     └── content  (SpriteVisual: D2D drawing surface)
@@ -33,8 +34,8 @@ use crate::render::device::RenderDevice;
 use crate::render::shoulder::{Edge, Shoulders, body_clip};
 
 /// Spring feel: slightly under-damped, quick.
-const SPRING_DAMPING: f32 = 0.82;
-const SPRING_PERIOD_100NS: i64 = 450_000; // 45 ms
+const SPRING_DAMPING: f32 = 0.78;
+const SPRING_PERIOD_100NS: i64 = 820_000; // 82 ms
 
 pub struct IslandVisual {
     _target: DesktopWindowTarget,
@@ -43,6 +44,7 @@ pub struct IslandVisual {
     geometry: CompositionRoundedRectangleGeometry,
     backdrop: SpriteVisual,
     tint: SpriteVisual,
+    glass: Option<super::glass::Glass>,
     content: SpriteVisual,
     /// The glass highlight under the hovered taskbar icon.
     hl: SpriteVisual,
@@ -185,6 +187,8 @@ impl IslandVisual {
         let kids = island.Children()?;
         kids.InsertAtTop(&backdrop)?;
         kids.InsertAtTop(&tint)?;
+        let glass = super::glass::Glass::attach(c, &island, Some(&geometry))
+            .inspect_err(|e| crate::log::debug(&format!("glass lighting unavailable: {e}"))).ok();
         kids.InsertAtTop(&hl_layer)?;
         kids.InsertAtTop(&content)?;
         let bars = c.CreateContainerVisual()?;
@@ -216,6 +220,7 @@ impl IslandVisual {
             geometry,
             backdrop,
             tint,
+            glass,
             content,
             hl,
             hl_geo,
@@ -265,10 +270,14 @@ impl IslandVisual {
 
     pub fn set_theme(&mut self, t: &Theme) -> Result<()> {
         let c = &self.dev_compositor;
+        let lit = t.backdrop == Backdrop::Glass && super::transparency_enabled();
+        if let Some(glass) = &mut self.glass {
+            glass.enable(lit)?;
+        }
         match t.backdrop {
             // Transparency effects off: Windows would paint the blur as a flat
             // colour, so show the desktop through a denser tint instead.
-            Backdrop::Glass if !super::transparency_enabled() => {
+            Backdrop::Glass if !lit => {
                 let tint: CompositionBrush = c.CreateColorBrushWithColor(color(super::glass_tint(t.tint, false)))?.cast()?;
                 self.backdrop.SetBrush(None::<&CompositionBrush>)?;
                 self.tint.SetBrush(&tint)?;
@@ -289,6 +298,14 @@ impl IslandVisual {
             }
         }
         Ok(())
+    }
+
+    pub fn reflect(&mut self, cursor: Option<(f32, f32)>) {
+        if let Some(glass) = &mut self.glass
+            && let Err(e) = glass.follow(&self.dev_compositor, cursor, self.pace)
+        {
+            crate::log::debug(&format!("glass motion unavailable: {e}"));
+        }
     }
 
     /// Shows or hides the whole island (fullscreen apps, tray "Pause").
@@ -355,6 +372,11 @@ impl IslandVisual {
     /// gliding there with the island's spring if it is already showing;
     /// `None` fades it out.
     pub fn set_highlight(&mut self, r: Option<crate::layout::RectF>, radius: f32, col: Rgba) -> Result<()> {
+        let size = self.shape_size;
+        self.reflect(r.map(|cell| (
+            (cell.x + cell.w / 2.0) / size.x.max(1.0),
+            (cell.y + cell.h / 2.0) / size.y.max(1.0),
+        )));
         let c = &self.dev_compositor;
         let Some(r) = r else {
             if self.hl_on {
@@ -456,7 +478,7 @@ impl IslandVisual {
             self.bars.Children()?.InsertAtTop(&b)?;
             self.bar_sprites.push(b);
         }
-        let (w, gap) = (3.0 * scale, 2.5 * scale);
+        let (w, gap) = (1.8 * scale, 3.1 * scale);
         self.bars.SetOffset(Vector3 { x, y, z: 0.0 })?;
         for (i, b) in self.bar_sprites.iter().enumerate() {
             b.SetBrush(&c.CreateColorBrushWithColor(color(col))?)?;

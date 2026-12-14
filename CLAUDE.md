@@ -100,6 +100,15 @@ comments and order stay.
 
 Every file starts with a `//!` comment saying what it is for. Read that first.
 
+## Glass
+
+`render/glass.rs` layers directional shading, a spring-driven radial reflection
+and opposing edge highlights over the native host backdrop. The bevel shares the animated clip
+geometry. The notch uses the existing cursor check and dock surfaces use hover
+targets. Solid themes and disabled Windows transparency skip this lighting.
+Settings uses Windows acrylic with the same reflection. The optical edge is
+simulated and never reads pixels from other windows.
+
 ## The dock
 
 `src/taskbar/`. A thread-local `Host` on the UI thread owns a `Bar` per screen.

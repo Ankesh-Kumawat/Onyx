@@ -105,7 +105,7 @@ const IDLE_MIN_SCALE: f32 = 0.82;
 const DRAG_START_DIP: f32 = 6.0;
 /// Live activity on the closed island: art at the left, bars at the right (DIP).
 const LIVE_ART: f32 = 22.0;
-const LIVE_BARS_W: f32 = 19.5;
+const LIVE_BARS_W: f32 = 16.5;
 const LIVE_BARS_H: f32 = 14.0;
 const LIVE_PAD: f32 = 7.0;
 const WM_INPUT: u32 = 0x00FF;
@@ -1502,6 +1502,11 @@ impl App {
             return;
         }
         let inside = self.hot_zone().contains(pt.x, pt.y);
+        let rect = self.target_rect;
+        self.visual.reflect(inside.then(|| (
+            (pt.x - rect.left) as f32 / rect.width().max(1) as f32,
+            (pt.y - rect.top) as f32 / rect.height().max(1) as f32,
+        )));
         let now = unsafe { GetTickCount64() };
         let delay = self.cfg.current.island.hover_delay_ms;
         if self.size == SizeClass::Expanded {

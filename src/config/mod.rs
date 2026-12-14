@@ -206,7 +206,7 @@ impl Default for Theme {
     fn default() -> Self {
         Self {
             backdrop: Backdrop::Glass,
-            tint: Rgba(0x1C, 0x1C, 0x1E, 0x80),
+            tint: Rgba(0x10, 0x14, 0x1D, 0xAB),
             text: WHITE,
             subtext: WHITE_DIM,
             accent: ACCENT,

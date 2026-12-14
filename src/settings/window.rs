@@ -13,7 +13,7 @@ use windows::UI::Composition::Desktop::DesktopWindowTarget;
 use windows::UI::Composition::{CompositionDrawingSurface, CompositionStretch, SpriteVisual};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{
-    DWMSBT_MAINWINDOW, DWMWA_CAPTION_COLOR, DWMWA_SYSTEMBACKDROP_TYPE, DWMWA_TEXT_COLOR, DWMWA_USE_IMMERSIVE_DARK_MODE,
+    DWMSBT_TRANSIENTWINDOW, DWMWA_CAPTION_COLOR, DWMWA_SYSTEMBACKDROP_TYPE, DWMWA_TEXT_COLOR, DWMWA_USE_IMMERSIVE_DARK_MODE,
     DwmExtendFrameIntoClientArea,
     DwmSetWindowAttribute,
 };
@@ -127,6 +127,7 @@ struct Win {
     hwnd: HWND,
     dev: RenderDevice,
     _target: DesktopWindowTarget,
+    lighting: Option<crate::render::glass::Glass>,
     content: SpriteVisual,
     surface: CompositionDrawingSurface,
     text: TextCache,
@@ -250,15 +251,15 @@ pub fn raise(h: HWND) {
     }
 }
 
-/// The title bar and its title: Windows' own, so the Mica behind the window
+/// The title bar and its title: Windows' own, so the acrylic behind the window
 /// runs up through it as in Windows' Settings.
 const CAPTION: u32 = 0xFFFF_FFFF;
 const CAPTION_TEXT: u32 = 0xFFFF_FFFF;
 
-/// The window's colour where Windows shows no Mica (transparency off).
+/// The window's colour where Windows shows no acrylic (transparency off).
 const SOLID: Rgba = Rgba(0x20, 0x20, 0x20, 0xFF);
 
-/// Dark title bar and Windows 11's Mica behind the whole window.
+/// Dark title bar and Windows 11's acrylic behind the whole window.
 pub fn glass(hwnd: HWND) {
     unsafe {
         let dark = BOOL(1);
@@ -267,7 +268,7 @@ pub fn glass(hwnd: HWND) {
         for (attr, color) in [(DWMWA_CAPTION_COLOR, CAPTION), (DWMWA_TEXT_COLOR, CAPTION_TEXT)] {
             let _ = DwmSetWindowAttribute(hwnd, attr, (&color as *const u32).cast(), size_of::<u32>() as u32);
         }
-        let kind = DWMSBT_MAINWINDOW;
+        let kind = DWMSBT_TRANSIENTWINDOW;
         let _ = DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, &kind as *const _ as *const std::ffi::c_void, size_of_val(&kind) as u32);
         let m = MARGINS { cxLeftWidth: -1, cxRightWidth: -1, cyTopHeight: -1, cyBottomHeight: -1 };
         let _ = DwmExtendFrameIntoClientArea(hwnd, &m);
@@ -311,6 +312,8 @@ impl Win {
         let root = c.CreateContainerVisual()?;
         root.SetRelativeSizeAdjustment(Vector2 { x: 1.0, y: 1.0 })?;
         target.SetRoot(&root)?;
+        let lighting = crate::render::glass::Glass::attach(c, &root, None)
+            .inspect_err(|e| log::debug(&format!("settings lighting unavailable: {e}"))).ok();
         let content = c.CreateSpriteVisual()?;
         root.Children()?.InsertAtTop(&content)?;
         let surface = dev.create_surface(1.0, 1.0)?;
@@ -318,6 +321,7 @@ impl Win {
             hwnd,
             dev,
             _target: target,
+            lighting,
             content,
             surface,
             text: TextCache::default(),
@@ -456,6 +460,10 @@ impl Win {
             return;
         }
         self.track_leave();
+        if let Some(light) = &mut self.lighting {
+            let (w, h) = self.view.size;
+            let _ = light.follow(&self.dev.compositor, Some((at.0 / w.max(1.0), at.1 / h.max(1.0))), 1.0);
+        }
         let was = (under(&self.hits, self.view.ptr.at), self.view.ptr.down);
         self.view.ptr = Pointer { at: Some(at), down };
         if (under(&self.hits, self.view.ptr.at), down) != was {
@@ -465,6 +473,9 @@ impl Win {
 
     fn on_leave(&mut self) {
         self.tracking = false;
+        if let Some(light) = &mut self.lighting {
+            let _ = light.follow(&self.dev.compositor, None, 1.0);
+        }
         let was = under(&self.hits, self.view.ptr.at);
         self.view.ptr = Pointer::default();
         if was.is_some() {
@@ -524,6 +535,9 @@ impl Win {
         let dwrite = self.dev.dwrite.clone();
         self.view.clamp_scroll();
         let blur = crate::render::transparency_enabled();
+        if let Some(light) = &mut self.lighting {
+            let _ = light.enable(blur);
+        }
         let view = &self.view;
         let res = draw_on(&surface, &dwrite, &self.text, &theme, self.scale, |p| view.draw(p, !blur, &mut hits));
         if let Err(e) = res {
