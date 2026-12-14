@@ -50,6 +50,9 @@ use windows::Win32::UI::WindowsAndMessaging::{DispatchMessageW, FindWindowW, Get
 use windows::System::DispatcherQueueController;
 use windows::core::{Result, w};
 
+// The watch script runs a second overlay alongside the installed app.
+const DEV_PREVIEW: bool = cfg!(all(feature = "dev-preview", debug_assertions, not(feature = "store")));
+
 fn main() {
     if let Err(e) = run() {
         log::debug(&format!("fatal: {e}"));
@@ -90,7 +93,8 @@ fn run() -> Result<()> {
     }
     let settings = args.iter().any(|a| a == "--settings");
     unsafe {
-        let mutex = CreateMutexW(None, true, w!("Local\\PixelPerch.Personal.SingleInstance"))?;
+        let name = if DEV_PREVIEW { w!("Local\\PixelPerch.DevPreview") } else { w!("Local\\PixelPerch.Personal.SingleInstance") };
+        let mutex = CreateMutexW(None, true, name)?;
         if GetLastError() == ERROR_ALREADY_EXISTS {
             if let Ok(existing) = FindWindowW(window::overlay::CLASS_NAME, None) {
                 let _ = PostMessageW(Some(existing), events::WM_APP_SHOW, WPARAM(settings as usize), LPARAM(0));
@@ -101,7 +105,7 @@ fn run() -> Result<()> {
         // A run that ended without restoring Windows' taskbar left a marker.
         // With the dock on, it takes over the taskbar as it is, still hidden.
         let (cfg, cfg_err) = app::load_startup_config();
-        if !taskbar::takes_over(&cfg.taskbar) {
+        if !DEV_PREVIEW && !taskbar::takes_over(&cfg.taskbar) {
             taskbar::explorer::recover_at_startup();
         }
         store::come_back_after_updates();

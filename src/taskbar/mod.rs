@@ -366,6 +366,9 @@ fn run(job: Deferred) {
 
 /// Starts, changes or stops the taskbar to match `cfg.taskbar`.
 pub fn sync(cfg: &Config, dev: &RenderDevice, tx: &EventSender) {
+    if crate::DEV_PREVIEW {
+        return;
+    }
     run(Deferred::Sync(Box::new(cfg.clone()), dev.clone(), tx.clone()));
 }
 

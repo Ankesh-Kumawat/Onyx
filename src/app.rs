@@ -427,12 +427,14 @@ impl App {
         app.redraw();
         app.apply_visibility();
         app.update_sources();
-        popup::osd::watch();
+        if !crate::DEV_PREVIEW {
+            popup::osd::watch();
+            if let Err(e) = crate::clipboard::watch::listen(hwnd) {
+                log::debug(&format!("clipboard listener failed: {e}"));
+            }
+        }
         app.tell_tabs();
         crate::shelf::drop::accept(hwnd, app.tx.clone());
-        if let Err(e) = crate::clipboard::watch::listen(hwnd) {
-            log::debug(&format!("clipboard listener failed: {e}"));
-        }
         app.apply_autostart();
         app.look_at_wallpaper(false);
         match update::finish() {
@@ -445,6 +447,10 @@ impl App {
 
     /// Starts/stops popup sources to match `popups.*` flags.
     fn update_sources(&mut self) {
+        // Leave system hooks, hotkeys and automatic updates to the installed copy.
+        if crate::DEV_PREVIEW {
+            return;
+        }
         let p = self.cfg.current.popups.clone();
         let hwnd = self.hwnd();
         let t = &self.cfg.current.taskbar;
@@ -502,6 +508,9 @@ impl App {
 
     /// Asks Windows for the keys in the settings.
     fn update_hotkeys(&mut self) {
+        if crate::DEV_PREVIEW {
+            return;
+        }
         let hwnd = self.hwnd();
         let mut refused = Vec::new();
         for job in JOBS {
@@ -813,7 +822,7 @@ impl App {
     /// Has Windows keep the strip above the closed island free, or stop (#28).
     fn keep_room(&mut self) {
         let island = &self.cfg.current.island;
-        let want = island.reserve.then(|| crate::layout::reserved_strip(self.monitor.rect, self.monitor.scale, island));
+        let want = (island.reserve && !crate::DEV_PREVIEW).then(|| crate::layout::reserved_strip(self.monitor.rect, self.monitor.scale, island));
         self.reserved = taskbar::appbar::apply(self.hwnd(), taskbar::geometry::Side::Top, self.reserved, want);
         if want.is_some() && self.reserved.is_none() {
             log::debug("island: Windows wouldn't keep room for it");
@@ -1316,6 +1325,9 @@ impl App {
     }
 
     fn apply_autostart(&self) {
+        if crate::DEV_PREVIEW {
+            return;
+        }
         if let Err(e) = crate::autostart::apply(self.cfg.current.general.start_with_windows) {
             log::debug(&format!("start with windows failed: {e}"));
         }
@@ -2047,7 +2059,9 @@ impl App {
             }
             m if m == self.taskbar_created && m != 0 => {
                 self.tray.readd();
-                popup::osd::watch();
+                if !crate::DEV_PREVIEW {
+                    popup::osd::watch();
+                }
                 Some(LRESULT(0))
             }
             _ => None,

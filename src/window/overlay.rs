@@ -19,7 +19,7 @@ use windows::core::{PCWSTR, Result, w};
 use crate::app::App;
 use crate::events::{WM_APP_EVENT, WM_APP_QUIT};
 
-pub const CLASS_NAME: PCWSTR = w!("PixelPerchOverlay");
+pub const CLASS_NAME: PCWSTR = if crate::DEV_PREVIEW { w!("PixelPerchDevOverlay") } else { w!("PixelPerchOverlay") };
 
 thread_local! {
     /// True while `App::handle_message` runs. Modal loops (tray menu) can

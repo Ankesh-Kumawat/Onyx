@@ -18,6 +18,7 @@ windows = { version = "0.101", features = ["Foundation", "Foundation_Numerics", 
 windows-core = "0.101"
 
 [features]
+dev-preview = []
 # The copy for the Microsoft Store (src/store.rs, scripts/store.ps1).
 store = []
 

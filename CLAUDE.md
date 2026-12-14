@@ -10,6 +10,8 @@ here, change it here too.
 
 ```powershell
 cargo test --quiet                      # all tests; about a second
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\dev.ps1  # build once and launch the latest preview
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\dev.ps1 -Stop
 cargo build --release                   # 1 to 4 minutes (LTO)
 powershell -ExecutionPolicy Bypass -File scripts\install.ps1    # build, then install to .\app and start
 python scripts\pictures.py              # draws docs\pictures again (needs Pillow)
@@ -30,6 +32,21 @@ powershell -ExecutionPolicy Bypass -File scripts\store.ps1      # the Microsoft 
   `TEMP` and `TMP` = `<repo>\.tmp`, and put `E:\Rust\cargo\bin` on `PATH`.
 - `app\`, `.tmp\`, `dist\` and `target\` are not in git. `app\` is the owner's
   own installed copy, **with their settings and history in `app\data`**.
+
+## Live development
+
+`scripts/dev.ps1` builds once and exits, leaving the preview running.
+Rerun after edits. A successful build retires any previous watcher and
+replaces only this workspace's preview via WM_APP_QUIT. Build errors leave
+the running copy alone. Cargo progress and errors appear in the terminal.
+Use -Stop to quit.
+The owner runs builds, tests and the app manually unless explicitly requested.
+
+The debug-only `dev-preview` feature gives the island its own mutex, window
+class and tray label (PixelPerch Dev). It skips dock, autostart, automatic
+updates, clipboard capture, global shortcuts and popup hooks. The script seeds
+`target\preview\data\config.toml` once with a floating island 64 DIPs down.
+Config edits reload live. Cargo clean removes this disposable preview data.
 
 ## How it is put together
 
