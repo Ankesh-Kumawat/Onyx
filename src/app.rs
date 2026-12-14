@@ -1215,6 +1215,11 @@ impl App {
                 // Clicked to search: type at once.
                 *id == PanelId::Search && self.with_active(|p, ctx| p.on_action(&Action::Search(SearchAction::Focus), ctx))
             }
+            Action::OpenSettings => {
+                self.collapse();
+                self.open_settings();
+                false
+            }
             Action::Update => {
                 self.install_update();
                 false

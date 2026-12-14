@@ -13,7 +13,7 @@ const TAB_SIZE: f32 = 32.0;
 const PANEL_INSET: f32 = 16.0;
 const TAB_GAP: f32 = 4.0;
 
-/// Kept free on both sides of the tabs: an arrow to update with fits there.
+/// Settings on the left and an update arrow on the right.
 const SIDE: f32 = 44.0;
 
 const UPDATE_W: f32 = 64.0;
@@ -35,6 +35,10 @@ fn update_place(full: RectF, tabs: usize, word_w: f32) -> RectF {
     let wide = word_w.max(UPDATE_W);
     let w = if free >= wide + 4.0 { wide } else { ARROW_W };
     RectF { x: full.x + full.w - 14.0 - w, y: full.y + 11.0, w, h: 24.0 }
+}
+
+fn settings_place(full: RectF) -> RectF {
+    RectF { x: full.x + 10.0, y: full.y + 6.0, w: 30.0, h: 30.0 }
 }
 
 /// A new version can be put in place.
@@ -105,6 +109,13 @@ pub fn draw_tabs(p: &mut Painter, full: RectF, order: &[PanelId], active: PanelI
     let y = full.y + (TAB_ROW_HEIGHT - TAB_SIZE) / 2.0 + 4.0;
     let theme = p.theme.clone();
     let left = x;
+    let settings = settings_place(full);
+    let button = settings.inset(2.0);
+    let c = theme.accent;
+    p.round_rect(button, 10.0, Rgba(c.0, c.1, c.2, 34));
+    p.round_rect_stroke(button, 10.0, 0.8, Rgba(c.0, c.1, c.2, 80));
+    p.icon('\u{E713}', button, 15.0, theme.text);
+    hits.push(HitRegion { rect: settings, action: Action::OpenSettings, drag: false });
     for (index, &id) in order.iter().enumerate() {
         let r = RectF { x, y, w: step, h: TAB_SIZE };
         let selected = id == active;
@@ -184,6 +195,8 @@ mod tests {
         let full = |w| RectF { x: 0.0, y: 0.0, w, h: 260.0 };
         for (w, n) in [(560.0, 14), (520.0, 14), (800.0, 14), (520.0, 6), (520.0, 1)] {
             let (x, step) = row(full(w), n);
+            let settings = settings_place(full(w));
+            assert!(settings.x + settings.w <= x);
             let r = update_place(full(w), n, UPDATE_W);
             assert!(r.x >= x + n as f32 * step && r.x + r.w <= w, "{w} {n}");
         }

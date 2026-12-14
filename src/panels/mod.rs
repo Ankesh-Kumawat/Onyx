@@ -109,7 +109,7 @@ impl PanelId {
             PanelId::ScreenTime => '\u{E823}',
             PanelId::Clipboard => '\u{E77F}',
             PanelId::Notifications => '\u{EA8F}',
-            PanelId::Controls => '\u{E713}',
+            PanelId::Controls => '\u{E9E9}',
         }
     }
 }
