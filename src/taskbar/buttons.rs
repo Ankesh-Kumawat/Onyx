@@ -342,6 +342,7 @@ impl Host {
                 running: !g.windows.is_empty(),
                 active: active.is_some_and(|a| g.windows.contains(&a)),
                 flashing: g.flashing,
+                bounce: self.bounces.get(&g.key).and_then(|at| super::bounce_offset(*at)).unwrap_or(0.0),
             });
         }
         out
@@ -445,7 +446,10 @@ impl Host {
     pub(super) fn click_task(&mut self, i: usize, g: usize, anchor: Option<RectI>) {
         let Some(group) = self.bar_groups(i).get(g).cloned() else { return };
         match click_action(&group, self.tasks.active()) {
-            TaskClick::Launch => self.launch_group(&group),
+            TaskClick::Launch => {
+                self.start_bounce(&group.key);
+                self.launch_group(&group);
+            }
             TaskClick::Activate(h) => winwatch::activate(h),
             TaskClick::Minimize(h) => winwatch::minimize(h),
             TaskClick::Choose => {

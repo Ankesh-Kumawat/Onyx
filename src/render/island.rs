@@ -37,6 +37,34 @@ use crate::render::shoulder::{Edge, Shoulders, body_clip};
 const SPRING_DAMPING: f32 = 0.78;
 const SPRING_PERIOD_100NS: i64 = 820_000; // 82 ms
 
+struct SplitCap {
+    root: ContainerVisual,
+    geo: CompositionRoundedRectangleGeometry,
+    backdrop: SpriteVisual,
+    tint: SpriteVisual,
+    glass: Option<super::glass::Glass>,
+}
+
+impl SplitCap {
+    fn new(c: &Compositor) -> Result<Self> {
+        let full = Vector2 { x: 1.0, y: 1.0 };
+        let root = c.CreateContainerVisual()?;
+        root.SetIsVisible(false)?;
+        let geo = c.CreateRoundedRectangleGeometry()?;
+        root.SetClip(&c.CreateGeometricClipWithGeometry(&geo)?)?;
+        let backdrop = c.CreateSpriteVisual()?;
+        backdrop.SetRelativeSizeAdjustment(full)?;
+        let tint = c.CreateSpriteVisual()?;
+        tint.SetRelativeSizeAdjustment(full)?;
+        let kids = root.Children()?;
+        kids.InsertAtTop(&backdrop)?;
+        kids.InsertAtTop(&tint)?;
+        let glass = super::glass::Glass::attach(c, &root, Some(&geo))
+            .inspect_err(|e| crate::log::debug(&format!("split glass lighting unavailable: {e}"))).ok();
+        Ok(Self { root, geo, backdrop, tint, glass })
+    }
+}
+
 pub struct IslandVisual {
     _target: DesktopWindowTarget,
     root: ContainerVisual,
@@ -45,6 +73,10 @@ pub struct IslandVisual {
     backdrop: SpriteVisual,
     tint: SpriteVisual,
     glass: Option<super::glass::Glass>,
+    split_layer: ContainerVisual,
+    split_caps: Vec<SplitCap>,
+    split_on: bool,
+    lit: bool,
     content: SpriteVisual,
     /// The glass highlight under the hovered taskbar icon.
     hl: SpriteVisual,
@@ -189,6 +221,16 @@ impl IslandVisual {
         kids.InsertAtTop(&tint)?;
         let glass = super::glass::Glass::attach(c, &island, Some(&geometry))
             .inspect_err(|e| crate::log::debug(&format!("glass lighting unavailable: {e}"))).ok();
+        let split_layer = c.CreateContainerVisual()?;
+        split_layer.SetRelativeSizeAdjustment(full)?;
+        split_layer.SetIsVisible(false)?;
+        let mut split_caps = Vec::with_capacity(3);
+        for _ in 0..3 {
+            let cap = SplitCap::new(c)?;
+            split_layer.Children()?.InsertAtTop(&cap.root)?;
+            split_caps.push(cap);
+        }
+        kids.InsertAtTop(&split_layer)?;
         kids.InsertAtTop(&hl_layer)?;
         kids.InsertAtTop(&content)?;
         let bars = c.CreateContainerVisual()?;
@@ -221,6 +263,10 @@ impl IslandVisual {
             backdrop,
             tint,
             glass,
+            split_layer,
+            split_caps,
+            split_on: false,
+            lit: false,
             content,
             hl,
             hl_geo,
@@ -271,8 +317,14 @@ impl IslandVisual {
     pub fn set_theme(&mut self, t: &Theme) -> Result<()> {
         let c = &self.dev_compositor;
         let lit = t.backdrop == Backdrop::Glass && super::transparency_enabled();
+        self.lit = lit;
         if let Some(glass) = &mut self.glass {
-            glass.enable(lit)?;
+            glass.enable(lit && !self.split_on)?;
+        }
+        for cap in &mut self.split_caps {
+            if let Some(glass) = &mut cap.glass {
+                glass.enable(lit)?;
+            }
         }
         match t.backdrop {
             // Transparency effects off: Windows would paint the blur as a flat
@@ -282,6 +334,10 @@ impl IslandVisual {
                 self.backdrop.SetBrush(None::<&CompositionBrush>)?;
                 self.tint.SetBrush(&tint)?;
                 self.shoulders.set_brushes(&tint, None)?;
+                for cap in &self.split_caps {
+                    cap.backdrop.SetBrush(None::<&CompositionBrush>)?;
+                    cap.tint.SetBrush(&tint)?;
+                }
             }
             Backdrop::Glass => {
                 let back: CompositionBrush = c.CreateHostBackdropBrush()?.cast()?;
@@ -289,19 +345,59 @@ impl IslandVisual {
                 self.backdrop.SetBrush(&back)?;
                 self.tint.SetBrush(&tint)?;
                 self.shoulders.set_brushes(&back, Some(&tint))?;
+                for cap in &self.split_caps {
+                    cap.backdrop.SetBrush(&back)?;
+                    cap.tint.SetBrush(&tint)?;
+                }
             }
             Backdrop::Solid => {
                 let back: CompositionBrush = c.CreateColorBrushWithColor(color(t.tint))?.cast()?;
                 self.backdrop.SetBrush(&back)?;
                 self.tint.SetBrush(None::<&CompositionBrush>)?;
                 self.shoulders.set_brushes(&back, None)?;
+                for cap in &self.split_caps {
+                    cap.backdrop.SetBrush(&back)?;
+                    cap.tint.SetBrush(None::<&CompositionBrush>)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Shows independent glass capsules inside the island (for Split Dock) or
+    /// restores the single unified glass capsule when `rects_px` is empty.
+    pub fn set_split_capsules(&mut self, rects_px: &[(Vector2, Vector2)], radius: f32) -> Result<()> {
+        let on = !rects_px.is_empty();
+        self.split_on = on;
+        self.backdrop.SetIsVisible(!on)?;
+        self.tint.SetIsVisible(!on)?;
+        if let Some(glass) = &mut self.glass {
+            glass.enable(self.lit && !on)?;
+        }
+        self.split_layer.SetIsVisible(on)?;
+        let r = Vector2 { x: radius, y: radius };
+        for (i, cap) in self.split_caps.iter().enumerate() {
+            if let Some(&(off, size)) = rects_px.get(i) {
+                cap.root.SetIsVisible(true)?;
+                cap.root.SetOffset(Vector3 { x: off.x, y: off.y, z: 0.0 })?;
+                cap.root.SetSize(size)?;
+                cap.geo.SetSize(size)?;
+                cap.geo.SetCornerRadius(r)?;
+            } else {
+                cap.root.SetIsVisible(false)?;
             }
         }
         Ok(())
     }
 
     pub fn reflect(&mut self, cursor: Option<(f32, f32)>) {
-        if let Some(glass) = &mut self.glass
+        if self.split_on {
+            for cap in &mut self.split_caps {
+                if let Some(glass) = &mut cap.glass {
+                    let _ = glass.follow(&self.dev_compositor, cursor, self.pace);
+                }
+            }
+        } else if let Some(glass) = &mut self.glass
             && let Err(e) = glass.follow(&self.dev_compositor, cursor, self.pace)
         {
             crate::log::debug(&format!("glass motion unavailable: {e}"));

@@ -10,6 +10,8 @@ use crate::layout::RectF;
 
 /// Space before the first cell and after the last.
 pub const DOCK_PAD: f32 = 6.0;
+/// Space between the three floating sections in Split Dock mode.
+pub const SPLIT_GAP: f32 = 10.0;
 pub const BUTTON_W: f32 = 36.0;
 /// The slot holding the thin line between the apps and the rest.
 pub const DIVIDER: f32 = 13.0;
@@ -64,6 +66,8 @@ pub struct DockParts {
     pub clock: Option<RectF>,
     /// The "Show desktop" strip, when it's switched on.
     pub desktop: Option<RectF>,
+    /// In Split Dock mode, the bounding rects of the 1..3 floating sections.
+    pub groups: Vec<RectF>,
 }
 
 /// What a dock holds besides Start.
@@ -86,20 +90,23 @@ pub struct Contents {
     pub battery: bool,
     pub clock: bool,
     pub desktop: bool,
+    /// Split into three floating sections: Start, Apps, Controls.
+    pub split: bool,
 }
 
 /// Lays out a dock `thick` DIPs thick that may be at most `max_len` long,
 /// with Start's and the apps' buttons `button` long.
 pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents, button: f32) -> DockParts {
-    let Contents { no_start, search, tasks, tray, chevron, mic, lang, net, net_speed, sound, quick, battery, clock, desktop } = contents;
+    let Contents { no_start, search, tasks, tray, chevron, mic, lang, net, net_speed, sound, quick, battery, clock, desktop, split } = contents;
     let cell = |at: f32, size: f32| {
         if vertical { RectF { x: 0.0, y: at, w: thick, h: size } } else { RectF { x: at, y: 0.0, w: size, h: thick } }
     };
     let (battery_len, clock_len) = if vertical { (BATTERY_LEN_V, CLOCK_LEN_V) } else { (BATTERY_LEN, CLOCK_LEN) };
     let battery_len = if battery { battery_len } else { 0.0 };
     let clock_len = if clock { clock_len } else { 0.0 };
-    // With nothing after it, there is nothing to divide.
-    let divider_len = if tray > 0 || chevron || mic || lang || net || sound || quick || battery || clock || desktop { DIVIDER } else { 0.0 };
+    let has_tail = tray > 0 || chevron || mic || lang || net || net_speed || sound || quick || battery || clock || desktop;
+    // With nothing after it, or in split mode, there is no divider line.
+    let divider_len = if !split && has_tail { DIVIDER } else { 0.0 };
     let desktop_len = if desktop { DESKTOP_W } else { 0.0 };
     let mic_len = if mic { TRAY_W } else { 0.0 };
     let net_len = match (net, net_speed, vertical) {
@@ -119,7 +126,14 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
     let tail = divider_len + if chevron { CHEVRON_W } else { 0.0 } + TRAY_W * tray as f32 + mic_len + lang_len + icons_len + battery_len + clock_len + desktop_len;
     let search_len = if search { button } else { 0.0 };
     let start_len = if no_start { 0.0 } else { button };
-    let fixed = DOCK_PAD + start_len + search_len + tail + DOCK_PAD;
+    let has_head = start_len + search_len > 0.0;
+    let fixed = if split {
+        let head_sec = if has_head { DOCK_PAD + start_len + search_len + DOCK_PAD + SPLIT_GAP } else { 0.0 };
+        let tail_sec = if has_tail { SPLIT_GAP + DOCK_PAD + tail + DOCK_PAD } else { 0.0 };
+        head_sec + 2.0 * DOCK_PAD + tail_sec
+    } else {
+        DOCK_PAD + start_len + search_len + tail + DOCK_PAD
+    };
 
     // When the apps don't fit, keep a slot for "more".
     let (shown, more) = if fixed + button * tasks as f32 <= max_len {
@@ -129,27 +143,50 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
     };
 
     let mut at = DOCK_PAD;
-    let mut take = |size: f32| {
-        let r = cell(at, size);
-        at += size;
+    let take = |at: &mut f32, size: f32| {
+        let r = cell(*at, size);
+        *at += size;
         r
     };
-    let start = take(start_len);
-    let search = search.then(|| take(search_len));
-    let task_cells = (0..shown).map(|_| take(button)).collect();
-    let more = more.then(|| take(button));
-    let divider = take(divider_len);
-    let chevron = chevron.then(|| take(CHEVRON_W));
-    let tray_cells = (0..tray).map(|_| take(TRAY_W)).collect();
-    let mic = mic.then(|| take(mic_len));
-    let lang = lang.then(|| take(lang_len));
-    let net = net.then(|| take(net_len));
-    let sound = sound.then(|| take(TRAY_W));
-    let quick = quick.then(|| take(TRAY_W));
-    let battery = battery.then(|| take(battery_len));
-    let clock = clock.then(|| take(clock_len));
-    let desktop = desktop.then(|| take(desktop_len));
-    DockParts { len: at + DOCK_PAD, start, search, tasks: task_cells, more, divider, chevron, tray: tray_cells, mic, lang, net, sound, quick, battery, clock, desktop }
+    let mut groups = Vec::new();
+    let head_start = 0.0;
+    let start = take(&mut at, start_len);
+    let search = search.then(|| take(&mut at, search_len));
+    if split && has_head {
+        let end = at + DOCK_PAD;
+        groups.push(cell(head_start, end - head_start));
+        at = end + SPLIT_GAP + DOCK_PAD;
+    }
+    let apps_start = at - DOCK_PAD;
+    let task_cells = (0..shown).map(|_| take(&mut at, button)).collect();
+    let more = more.then(|| take(&mut at, button));
+    if split {
+        let end = at + DOCK_PAD;
+        groups.push(cell(apps_start, end - apps_start));
+        if has_tail {
+            at = end + SPLIT_GAP + DOCK_PAD;
+        }
+    }
+    let tail_start = at - DOCK_PAD;
+    let divider = take(&mut at, divider_len);
+    let chevron = chevron.then(|| take(&mut at, CHEVRON_W));
+    let tray_cells = (0..tray).map(|_| take(&mut at, TRAY_W)).collect();
+    let mic = mic.then(|| take(&mut at, mic_len));
+    let lang = lang.then(|| take(&mut at, lang_len));
+    let net = net.then(|| take(&mut at, net_len));
+    let sound = sound.then(|| take(&mut at, TRAY_W));
+    let quick = quick.then(|| take(&mut at, TRAY_W));
+    let battery = battery.then(|| take(&mut at, battery_len));
+    let clock = clock.then(|| take(&mut at, clock_len));
+    let desktop = desktop.then(|| take(&mut at, desktop_len));
+    let len = if split && has_tail {
+        let end = at + DOCK_PAD;
+        groups.push(cell(tail_start, end - tail_start));
+        end
+    } else {
+        at + DOCK_PAD
+    };
+    DockParts { len, start, search, tasks: task_cells, more, divider, chevron, tray: tray_cells, mic, lang, net, sound, quick, battery, clock, desktop, groups }
 }
 
 /// The same dock stretched to `span` (DIP): Start and the apps
@@ -184,6 +221,7 @@ pub fn stretch(parts: &DockParts, span: f32, vertical: bool) -> DockParts {
         battery: parts.battery.map(t),
         clock: parts.clock.map(t),
         desktop: parts.desktop.map(t),
+        groups: Vec::new(),
     }
 }
 
@@ -209,6 +247,7 @@ impl DockParts {
             battery: self.battery.map(m),
             clock: self.clock.map(m),
             desktop: self.desktop.map(m),
+            groups: self.groups.iter().copied().map(m).collect(),
         }
     }
 }
@@ -218,7 +257,7 @@ mod tests {
     use super::*;
 
     /// Just the battery and the clock.
-    const ENDS: Contents = Contents { no_start: false, search: false, tasks: 0, tray: 0, chevron: false, mic: false, lang: false, net: false, sound: false, net_speed: false, quick: false, battery: true, clock: true, desktop: false };
+    const ENDS: Contents = Contents { no_start: false, search: false, tasks: 0, tray: 0, chevron: false, mic: false, lang: false, net: false, sound: false, net_speed: false, quick: false, battery: true, clock: true, desktop: false, split: false };
 
     #[test]
     fn the_show_desktop_strip_ends_the_dock() {

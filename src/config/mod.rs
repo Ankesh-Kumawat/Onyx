@@ -574,6 +574,10 @@ pub struct TaskbarCfg {
     pub height: f32,
     /// Gap between the dock and the screen edge in DIPs (0..=24).
     pub gap: f32,
+    /// Split the dock into three independent floating pills (Start, Apps, Controls).
+    pub split: bool,
+    /// Elastic icon bounce when launching an app from the dock.
+    pub bounce: bool,
     /// The app icons' size in percent (100..=150).
     pub icons: f32,
     /// Pinned apps: paths or `shell:AppsFolder\<id>`. Absent until imported
@@ -618,6 +622,8 @@ impl Default for TaskbarCfg {
             wheel_volume: false,
             height: 48.0,
             gap: 8.0,
+            split: false,
+            bounce: true,
             icons: 100.0,
             pinned: None,
             windows_pins: None,

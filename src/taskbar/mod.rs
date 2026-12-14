@@ -111,6 +111,9 @@ const LANG_WATCH_MS: u32 = 1000;
 const NET_MS: u32 = 1000;
 /// Each second, the network's speed that always shows.
 const TIMER_NET_LIVE: usize = 16;
+const TIMER_BOUNCE: usize = 17;
+const BOUNCE_MS: f32 = 520.0;
+const BOUNCE_FRAME_MS: u32 = 15;
 const LANG_MS: u32 = 300;
 const DEAD_MS: u32 = 1000;
 /// How many looks: a big app can take a few seconds to end.
@@ -149,7 +152,7 @@ fn mode_of(t: &TaskbarCfg) -> Option<Mode> {
 
 /// Whether a config change needs the bars re-created (rather than redrawn).
 fn same_bars(a: &TaskbarCfg, b: &TaskbarCfg) -> bool {
-    a.monitors == b.monitors && a.shape == b.shape && a.edge == b.edge && a.height_dip() == b.height_dip() && a.gap_dip() == b.gap_dip() && a.icon_scale() == b.icon_scale()
+    a.monitors == b.monitors && a.shape == b.shape && a.edge == b.edge && a.split == b.split && a.height_dip() == b.height_dip() && a.gap_dip() == b.gap_dip() && a.icon_scale() == b.icon_scale()
 }
 
 /// Work queued while the host was busy.
@@ -320,6 +323,8 @@ struct Host {
     over: drop::DragOver,
     /// Win+1 to 9, while ours replaces Windows' taskbar.
     number_keys: Option<numkeys::NumberKeys>,
+    /// Active elastic launch bounces keyed by group key.
+    bounces: HashMap<String, std::time::Instant>,
 }
 
 /// Runs `f` on the host unless it is already running; `None` when busy.
@@ -556,6 +561,7 @@ impl Host {
             flyout_press: None,
             over: drop::DragOver::default(),
             number_keys: None,
+            bounces: HashMap::new(),
         };
         if mode == Mode::Real {
             // The watchdog first: from the moment Windows' bar is hidden,
@@ -651,6 +657,7 @@ impl Host {
             return;
         }
         let stays = self.cfg.keeps_room();
+        let before = workarea::screens();
         // Windows keeps a staying dock's strip itself; only if it refuses
         // do we set the work area for that dock (issue #11's flicker).
         for b in &mut self.bars {
@@ -662,6 +669,7 @@ impl Host {
         gone.append(&mut self.held);
         let now = buttons::now_ms();
         let held_back = workarea::keep(&gone, &here, &ours, &mut self.work_guard, now);
+        workarea::follow_appbars(&before);
         let kept: Vec<RectI> = ours.iter().chain(&here).copied().collect();
         self.held = here;
         // The island sits below a dock along the top, so it looks again.
@@ -1069,6 +1077,30 @@ impl Host {
         }
     }
 
+    pub(super) fn start_bounce(&mut self, key: &str) {
+        if !self.cfg.bounce {
+            return;
+        }
+        self.bounces.insert(key.to_string(), std::time::Instant::now());
+        if let Some(b) = self.bars.first() {
+            unsafe {
+                SetTimer(Some(b.hwnd), TIMER_BOUNCE, BOUNCE_FRAME_MS, None);
+            }
+        }
+    }
+
+    fn on_bounce_timer(&mut self) {
+        self.bounces.retain(|_, at| bounce_offset(*at).is_some());
+        if self.bounces.is_empty()
+            && let Some(b) = self.bars.first()
+        {
+            unsafe {
+                let _ = KillTimer(Some(b.hwnd), TIMER_BOUNCE);
+            }
+        }
+        self.redraw_all();
+    }
+
     fn on_lens_timer(&mut self, i: usize) {
         let out = self.bars[i].hiding.place() == Place::Out;
         match self.bars[i].lens.step(self.cfg.speed.pace()).filter(|_| out) {
@@ -1208,6 +1240,7 @@ impl Host {
             WM_TIMER if wp.0 == peekbar::TIMER_PEEK => self.on_peek_timer(i),
             WM_TIMER if wp.0 == peekbar::TIMER_AIM => self.on_aim_timer(i),
             WM_TIMER if wp.0 == TIMER_LENS => self.on_lens_timer(i),
+            WM_TIMER if wp.0 == TIMER_BOUNCE => self.on_bounce_timer(),
             WM_APP_NUMBER => self.on_number(wp.0, lp.0 != 0),
             WM_APP_PINS => self.on_windows_pins(),
             WM_APP_NET => self.on_net_changed(),
@@ -1331,6 +1364,16 @@ impl Host {
     }
 }
 
+pub(super) fn bounce_offset(at: std::time::Instant) -> Option<f32> {
+    let ms = at.elapsed().as_secs_f32() * 1000.0;
+    if ms >= BOUNCE_MS {
+        return None;
+    }
+    let t = ms / BOUNCE_MS;
+    let amp = 7.0 * (1.0 - t).powi(2);
+    Some(amp * (t * std::f32::consts::PI * 3.0).sin().abs())
+}
+
 /// Asks Windows for `WM_MOUSELEAVE` (and `WM_MOUSEHOVER` with `TME_HOVER`)
 /// on dock window `hwnd`.
 fn track_leave(hwnd: HWND, flags: TRACKMOUSEEVENT_FLAGS) {
@@ -1423,7 +1466,7 @@ mod tests {
 
     #[test]
     fn the_dock_timers_never_share_an_id() {
-        let ids = [TIMER_CLOCK, TIMER_FADE, TIMER_EXPLORER, TIMER_LENS, TIMER_LOOK, TIMER_SPACE, TIMER_DEAD, TIMER_LANG, TIMER_NET, TIMER_LANG_WATCH, TIMER_NET_LIVE];
+        let ids = [TIMER_CLOCK, TIMER_FADE, TIMER_EXPLORER, TIMER_LENS, TIMER_LOOK, TIMER_SPACE, TIMER_DEAD, TIMER_LANG, TIMER_NET, TIMER_LANG_WATCH, TIMER_NET_LIVE, TIMER_BOUNCE];
         let mut seen = std::collections::HashSet::new();
         assert!(ids.iter().all(|i| seen.insert(*i)), "{ids:?}");
         // Win+Space changes it without a reliable word from Windows (#37).

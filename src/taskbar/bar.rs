@@ -243,6 +243,8 @@ pub struct TaskCell {
     pub active: bool,
     /// One of its windows asks for attention.
     pub flashing: bool,
+    /// Perpendicular launch-bounce offset (DIP, toward screen centre).
+    pub bounce: f32,
 }
 
 pub struct Bar {
@@ -291,6 +293,10 @@ pub struct Bar {
     hang: Option<Edge>,
     /// Along the screen's whole edge rather than fitted to its contents.
     pub full: bool,
+    /// Whether `area` reserves `2 * gap` around the dock (false for `BarWidth::Maximized`).
+    reserve_gap: bool,
+    /// Split into three floating sections (Start, Apps, Controls) when not full.
+    split: bool,
 }
 
 fn register_class() {
@@ -407,9 +413,10 @@ impl Bar {
         let notch = cfg.shape == BarShape::Notch;
         let hang = notch.then(|| edge_of(side));
         let full = cfg.width == crate::config::BarWidth::Full;
+        let reserve_gap = cfg.width == crate::config::BarWidth::Fit;
         let (edge, _) = flat(full, gap);
-        let area = geometry::reserve_rect(mon.rect, mon.scale, thick + rest_swell(), edge, side);
-        let first = geometry::dock_rect(area, mon.scale, thick, edge, thick, side);
+        let area = geometry::reserve_rect(mon.rect, mon.scale, thick + rest_swell(), if reserve_gap { edge } else { 0.0 }, side);
+        let first = geometry::dock_rect(mon.rect, mon.scale, thick, edge, thick, side);
         let hwnd = create_window(first)?;
         let visual = match IslandVisual::new(dev, hwnd) {
             Ok(v) => v,
@@ -449,6 +456,8 @@ impl Bar {
             gap,
             hang,
             full,
+            reserve_gap,
+            split: cfg.split,
         };
         bar.place(dev)?;
         drop::accept(hwnd);
@@ -459,7 +468,8 @@ impl Bar {
     /// change) and puts a drawn dock back in the middle of it.
     pub fn place(&mut self, dev: &RenderDevice) -> Result<()> {
         let s = self.monitor.scale;
-        self.area = geometry::reserve_rect(self.monitor.rect, s, self.thick + rest_swell(), self.edge_gap(), self.side);
+        let area_gap = if self.reserve_gap { self.edge_gap() } else { 0.0 };
+        self.area = geometry::reserve_rect(self.monitor.rect, s, self.thick + rest_swell(), area_gap, self.side);
         // One surface big enough for any size the dock can take.
         let more = (Lens::full(0.0).swell() * s).ceil();
         let (mw, mh) = if self.side.is_vertical() { (more, 0.0) } else { (0.0, more) };
@@ -475,7 +485,7 @@ impl Bar {
 
     /// Where a dock with contents `len` long goes, swollen by `swell` (DIP).
     fn dock_for(&self, len: f32, swell: f32) -> RectI {
-        geometry::dock_rect(self.area, self.monitor.scale, self.thick + swell, self.edge_gap(), self.dock_len(len), self.side)
+        geometry::dock_rect(self.monitor.rect, self.monitor.scale, self.thick + swell, self.edge_gap(), self.dock_len(len), self.side)
     }
 
     /// Between the dock and the screen's edge (DIP): none while full width.
@@ -703,6 +713,7 @@ impl Bar {
             battery: scene.battery.is_some(),
             clock: scene.clock.is_some(),
             desktop: scene.desktop,
+            split: self.split && !self.full,
         };
         let swell = rest_swell() + bump(&self.lens);
         let parts = layout_dock(self.thick + swell, span, vertical, contents, BUTTON_W * self.icons);
@@ -719,6 +730,19 @@ impl Bar {
         let at = offset_in(dock, self.rect);
         self.laid = self.rect;
         let (dx, dy) = self.body_start();
+        let caps_px: Vec<(Vector2, Vector2)> = parts
+            .groups
+            .iter()
+            .map(|g| {
+                (
+                    Vector2 { x: ((g.x + dx) * s).round(), y: ((g.y + dy) * s).round() },
+                    Vector2 { x: (g.w * s).round(), y: (g.h * s).round() },
+                )
+            })
+            .collect();
+        if let Err(e) = self.visual.set_split_capsules(&caps_px, self.radius_px()) {
+            log::debug(&format!("taskbar split capsules failed: {e}"));
+        }
         self.parts = parts.moved(at.x / s + dx, at.y / s + dy);
         self.hits = hits_of(&self.parts);
     }
@@ -952,8 +976,15 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
     let (theme, side, hair) = (look.theme, look.side, look.hair);
     // The glass catches the light on the side facing the middle of the
     // screen; the light follows the corners round and dies away there.
-    let (lit, dark) = (rim_point(body, 0.0, 0.0, side), rim_point(body, look.radius, 0.0, side));
-    p.fading_stroke(&rim_path(body, look.radius, hair / 2.0, side), hair, RIM, lit, dark);
+    if parts.groups.is_empty() {
+        let (lit, dark) = (rim_point(body, 0.0, 0.0, side), rim_point(body, look.radius, 0.0, side));
+        p.fading_stroke(&rim_path(body, look.radius, hair / 2.0, side), hair, RIM, lit, dark);
+    } else {
+        for &g in &parts.groups {
+            let (lit, dark) = (rim_point(g, 0.0, 0.0, side), rim_point(g, look.radius, 0.0, side));
+            p.fading_stroke(&rim_path(g, look.radius, hair / 2.0, side), hair, RIM, lit, dark);
+        }
+    }
     if has_room(parts.start) {
         windows_logo(p, parts.start, logo_colours(scene.start_logo, scene.accent), look.zoom(parts.start));
     }
@@ -1041,7 +1072,15 @@ fn task(p: &mut Painter, cell: RectF, t: &TaskCell, accent: Rgba, look: &Look) {
     if let Some(c) = back {
         p.round_rect(highlight_rect(cell, side, zoom), HIGHLIGHT_RADIUS * zoom, c);
     }
-    let icon = centred(cell, ICON * zoom);
+    let mut icon = centred(cell, ICON * zoom);
+    if t.bounce != 0.0 {
+        match side {
+            Side::Bottom => icon.y -= t.bounce,
+            Side::Top => icon.y += t.bounce,
+            Side::Left => icon.x += t.bounce,
+            Side::Right => icon.x -= t.bounce,
+        }
+    }
     match (&t.icon, &t.large) {
         (_, Some(large)) if zoom >= ZOOM_MIN => p.scaled_image(large, icon),
         (Some(bmp), _) => p.crisp_image(bmp, icon),
@@ -1172,6 +1211,11 @@ fn mic_look(m: Mic, accent: Rgba, theme: &Theme) -> (char, Rgba) {
 /// or the icon over the percentage on a narrow dock.
 fn battery(p: &mut Painter, cell: RectF, (pct, charging): (u8, bool), theme: &Theme, narrow: bool) {
     let (glyph, color) = (battery_glyph(pct, charging), battery_color(charging, theme));
+    if charging {
+        let glow = cell.inset(4.0);
+        p.round_rect(glow, 6.0, Rgba(color.0, color.1, color.2, 0x22));
+        p.round_rect_stroke(glow, 6.0, 0.8, Rgba(color.0, color.1, color.2, 0x48));
+    }
     let label = format!("{pct}%");
     let mid = cell.y + cell.h / 2.0;
     if narrow {

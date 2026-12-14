@@ -277,6 +277,7 @@ pub fn pages() -> Vec<Page> {
                         },
                     },
                 ).apart(),
+                row(k!("Split dock"), k!("Separate Start, Apps, and Controls into three floating pills"), toggle("taskbar", "split", |c| c.taskbar.split)),
                 row(
                     k!("Length"),
                     k!("Fitted to its apps, or along the whole edge like Windows' taskbar"),
@@ -399,6 +400,7 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Show desktop"), k!("A thin strip at the end of the dock"), toggle("taskbar", "desktop", |c| c.taskbar.desktop)),
                 row(k!("Line on Show desktop"), k!("Without it, the strip lights up only under the pointer"), toggle("taskbar", "desktop_line", |c| c.taskbar.desktop_line)),
                 row(k!("Icon zoom"), k!("Icons grow under the pointer"), toggle("taskbar", "zoom", |c| c.taskbar.zoom)).apart(),
+                row(k!("Bounce on launch"), k!("Elastic icon bounce when opening an app"), toggle("taskbar", "bounce", |c| c.taskbar.bounce)),
                 row(
                     k!("Animation speed"),
                     k!("How fast the dock moves"),
