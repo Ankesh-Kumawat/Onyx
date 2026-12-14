@@ -140,13 +140,33 @@ impl CalendarPanel {
         let theme = p.theme.clone();
         let d = self.picked;
         let line = |size: f32, weight: u16, color: Rgba| TextStyle { size, weight, color, ..TextStyle::default() };
-        let number = line(50.0, 600, theme.text);
-        let nw = p.text_width(&d.day.to_string(), &number).ceil() + 2.0;
-        p.text(&d.day.to_string(), RectF { y: r.y - 4.0, w: nw, ..r }, &number);
-        let side = RectF { x: r.x + nw + 10.0, w: r.w - nw - 10.0, ..r };
-        p.text(&d.text("dddd"), RectF { h: 20.0, ..side }, &line(14.5, 600, theme.accent));
-        p.text(&format!("{}  ·  {}", distance(d, today), trf("W{}", &[&d.week()])), RectF { y: r.y + 19.0, h: 17.0, ..side }, &line(12.0, 400, theme.subtext));
-        p.text(&clock_text().0, RectF { y: r.y + 35.0, h: 19.0, ..side }, &line(13.5, 600, theme.text));
+        let a = theme.accent;
+        let wash = |alpha| Rgba(a.0, a.1, a.2, alpha);
+        let badge = RectF { w: 52.0, h: 52.0, ..r };
+        p.round_rect(badge, 14.0, wash(30));
+        p.sheen(badge, 14.0, a, 52);
+        p.round_rect_stroke(badge, 14.0, 1.0, wash(95));
+        let centered = |size, color| TextStyle { align: Align::Center, ..line(size, 700, color) };
+        p.text(&d.text("MMM").to_uppercase(), RectF { y: r.y + 3.0, h: 15.0, ..badge }, &centered(10.5, a));
+        p.text(&d.day.to_string(), RectF { y: r.y + 15.0, h: 34.0, ..badge }, &centered(26.0, theme.text));
+
+        let side = RectF { x: r.x + 63.0, w: r.w - 63.0, ..r };
+        p.text(&d.text("dddd"), RectF { h: 22.0, ..side }, &line(16.0, 700, theme.text));
+        p.text(&distance(d, today), RectF { y: r.y + 21.0, h: 16.0, ..side }, &line(11.5, 600, a));
+        let foot = RectF { y: r.y + 36.0, h: 17.0, ..side };
+        p.text(&clock_text().0, RectF { w: foot.w - 42.0, ..foot }, &line(12.0, 600, theme.text));
+        p.text(&trf("W{}", &[&d.week()]), RectF { x: foot.x + foot.w - 42.0, w: 42.0, ..foot },
+            &TextStyle { align: Align::Right, ..line(11.0, 500, theme.subtext) });
+
+        let track = RectF { y: r.y + r.h - 4.0, h: 2.0, ..r };
+        let ink = theme.text;
+        p.round_rect(track, 1.0, Rgba(ink.0, ink.1, ink.2, 32));
+        if d == today {
+            let fraction = remind::now().rem_euclid(DAY_MIN) as f32 / DAY_MIN as f32;
+            let w = 3.0 + (track.w - 6.0) * fraction;
+            p.round_rect(RectF { w, ..track }, 1.0, a);
+            p.circle(track.x + w, track.y + 1.0, 2.5, a);
+        }
     }
 
     fn draw_reminders(&mut self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
@@ -155,11 +175,28 @@ impl CalendarPanel {
         let events = feeds::on(self.picked);
         if of_day.is_empty() && events.is_empty() {
             let st = TextStyle { size: 12.0, color: theme.subtext, ..TextStyle::default() };
-            let next = self.reminders.next().next().map(|n| (when_text(n.at, remind::now()), n.what.clone()));
-            p.text(tr("Nothing on this day"), RectF { h: 20.0, ..r }, &st);
-            if let Some((when, what)) = next {
-                p.text(&trf("Next: {}", &[&when]), RectF { y: r.y + 28.0, h: 17.0, ..r }, &TextStyle { weight: 600, ..st });
-                p.text(&what, RectF { y: r.y + 45.0, h: 18.0, ..r }, &TextStyle { color: theme.text, ..st });
+            let mid = r.y + r.h * 0.5;
+            let a = theme.accent;
+            if self.field.active() && self.field.text.is_empty() {
+                p.text(tr("Add a reminder, e.g. Meeting 15:30"), r.inset(5.0),
+                    &TextStyle { align: Align::Center, ellipsis: false, ..st });
+            } else if let Some(next) = self.reminders.next().next() {
+                let when = when_text(next.at, remind::now());
+                p.text(tr("Nothing on this day"), RectF { y: mid - 34.0, h: 18.0, ..r }, &st);
+                let card = RectF { y: mid - 10.0, h: 44.0, ..r };
+                p.round_rect(card, 12.0, Rgba(a.0, a.1, a.2, 22));
+                p.icon(GLYPH_BELL, RectF { w: 32.0, ..card }, 14.0, a);
+                let info = RectF { x: card.x + 32.0, y: card.y + 4.0, w: card.w - 40.0, h: 17.0 };
+                p.text(&trf("Next: {}", &[&when]), info, &TextStyle { size: 11.0, weight: 600, color: a, ..st });
+                p.text(&next.what, RectF { y: info.y + 17.0, h: 19.0, ..info }, &TextStyle { color: theme.text, ..st });
+            } else {
+                let x = r.x + r.w * 0.5;
+                let y = mid - 11.0;
+                let ring = RectF { x: x - 16.0, y: y - 16.0, w: 32.0, h: 32.0 };
+                p.circle(x, y, 16.0, Rgba(a.0, a.1, a.2, 24));
+                p.round_rect_stroke(ring, 16.0, 1.0, Rgba(a.0, a.1, a.2, 90));
+                p.icon(GLYPH_DONE, ring, 15.0, a);
+                p.text(tr("Nothing on this day"), RectF { y: mid + 11.0, h: 19.0, ..r }, &TextStyle { align: Align::Center, ..st });
             }
             return;
         }
@@ -194,9 +231,15 @@ impl CalendarPanel {
     /// The box for a new one, and above it what is understood so far.
     fn draw_write(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
-        p.round_rect(r, r.h / 2.0, Rgba(theme.text.0, theme.text.1, theme.text.2, if self.field.active() { 0x2A } else { 0x17 }));
-        p.icon(GLYPH_ADD, RectF { x: r.x + 10.0, w: 14.0, ..r }, 10.0, theme.accent);
-        self.field.draw(p, RectF { x: r.x + 31.0, w: r.w - 43.0, ..r }, tr("Add a reminder, e.g. Meeting 15:30"), 12.5);
+        let a = theme.accent;
+        let ink = theme.text;
+        let border = if self.field.active() { a } else { Rgba(ink.0, ink.1, ink.2, 40) };
+        p.round_rect(r, 11.0, Rgba(ink.0, ink.1, ink.2, 18));
+        p.round_rect_stroke(r, 11.0, 1.0, border);
+        let plus = RectF { x: r.x + 5.0, y: r.y + 5.0, w: 20.0, h: 20.0 };
+        p.round_rect(plus, 7.0, a);
+        p.icon(GLYPH_ADD, plus, 10.0, on_accent(a));
+        self.field.draw(p, RectF { x: r.x + 33.0, w: r.w - 43.0, ..r }, tr("Reminder"), 12.5);
         hits.push(HitRegion { rect: r, action: Action::Cal(CalAction::Write), drag: false });
     }
 
