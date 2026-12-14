@@ -1298,6 +1298,7 @@ impl App {
             }
             AppEvent::Media(..)
             | AppEvent::MusicOutputs(..)
+            | AppEvent::MusicLevels(_)
             | AppEvent::Lyrics { .. }
             | AppEvent::Weather { .. }
             | AppEvent::TimerEnded(_)

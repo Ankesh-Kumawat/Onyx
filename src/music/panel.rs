@@ -146,9 +146,8 @@ fn row_boxes(area: RectF, top: f32) -> (RectF, RectF, RectF) {
 }
 
 /// The badge samples the latest part of the same history as the seek bar.
-fn eq_bars(playing: bool, history: &[f32; BARS]) -> [f32; 3] {
-    if !playing { return [EQ_REST; 3]; }
-    [7, 4, 1].map(|age| 0.25 + 0.75 * history[BARS - age].sqrt())
+fn eq_bars(gain: f32, history: &[f32; BARS]) -> [f32; 3] {
+    [7, 4, 1].map(|age| EQ_REST + gain * (0.25 + 0.75 * history[BARS - age].sqrt() - EQ_REST))
 }
 
 /// Dark on a light colour, white on a dark one: what reads on `c`.
@@ -223,6 +222,53 @@ fn draw_controls(
     }
 }
 
+const SETTLE_MS: u64 = 460;
+const RISE_MS: u64 = 320;
+
+struct Wave {
+    history: [f32; BARS],
+    active: bool,
+    from: f32,
+    gain: f32,
+    start: u64,
+    last: u64,
+}
+
+impl Wave {
+    fn new() -> Self {
+        Self { history: [0.0; BARS], active: false, from: 0.0, gain: 0.0, start: 0, last: 0 }
+    }
+
+    fn moving(&self) -> bool {
+        self.gain != if self.active { 1.0 } else { 0.0 }
+    }
+
+    // Freeze the last visible peaks on pause. A reversal starts at the
+    // current height, even if the earlier transition hasn't finished.
+    fn update(&mut self, now: u64, active: bool, peaks: Option<[f32; BARS]>) {
+        if active != self.active {
+            self.active = active;
+            self.start = now;
+            self.from = self.gain;
+        }
+        if active && let Some(peaks) = peaks {
+            let dt = now.saturating_sub(self.last) as f32;
+            let blend = if self.gain == 0.0 { 1.0 } else { 1.0 - (-dt / 42.0).exp() };
+            for (sample, new) in self.history.iter_mut().zip(peaks) {
+                *sample += (new - *sample) * blend;
+            }
+        }
+        self.last = now;
+        let (target, duration) = if active { (1.0, RISE_MS) } else { (0.0, SETTLE_MS) };
+        let t = now.saturating_sub(self.start) as f32 / duration as f32;
+        self.gain = if t >= 1.0 { target } else { self.from + (target - self.from) * t * t * (3.0 - 2.0 * t) };
+    }
+}
+
+fn silent((level, muted): (f32, bool)) -> bool {
+    muted || level <= 0.0
+}
+
 /// Taper the edges and soften sudden changes without inventing peaks.
 fn envelope(history: &[f32; BARS], i: usize) -> f32 {
     let left = history[i.saturating_sub(1)];
@@ -233,11 +279,11 @@ fn envelope(history: &[f32; BARS], i: usize) -> f32 {
 }
 
 /// A thin trace for live audio, with a second, quieter reflection underneath.
-fn draw_seek(p: &mut Painter, r: RectF, frac: Option<f32>, history: &[f32; BARS], accent: Rgba) {
+fn draw_seek(p: &mut Painter, r: RectF, frac: Option<f32>, wave: &Wave, accent: Rgba) {
     let ink = p.theme.text;
     let values: [f32; BARS] = std::array::from_fn(|i| {
         let sign = if i % 2 == 0 { 1.0 } else { -1.0 };
-        0.5 + sign * 0.5 * envelope(history, i)
+        0.5 + sign * 0.5 * wave.gain * envelope(&wave.history, i)
     });
     let smooth = crate::ui::curves::smooth(&values, 4);
     let step = r.w / (smooth.len() - 1) as f32;
@@ -258,7 +304,7 @@ fn draw_seek(p: &mut Painter, r: RectF, frac: Option<f32>, history: &[f32; BARS]
         for point in &mut line {
             point.y = r.y - (point.y - r.y) * 0.55;
         }
-        p.stroke(&line, 1.0, Rgba(accent.0, accent.1, accent.2, 0x50));
+        p.stroke(&line, 1.0, Rgba(accent.0, accent.1, accent.2, (80.0 * wave.gain) as u8));
     }
 }
 
@@ -394,6 +440,8 @@ pub struct MusicPanel {
     audio: Option<Audio>,
     volume: Option<(f32, bool)>,
     volume_key: Option<String>,
+    master_silent: bool,
+    wave: Wave,
     /// For while nothing plays.
     last: Option<empty::Last>,
     places: Vec<empty::Place>,
@@ -430,6 +478,8 @@ impl MusicPanel {
             audio: None,
             volume: None,
             volume_key: None,
+            master_silent: false,
+            wave: Wave::new(),
             last: None,
             places: Vec::new(),
             brands: Brands::default(),
@@ -454,6 +504,11 @@ impl MusicPanel {
             playing: true,
             ..Default::default()
         }).or_else(|| self.media.clone());
+        if self.snap.as_ref().map(|s| &s.app_id) != next.as_ref().map(|s| &s.app_id) {
+            self.wave = Wave::new();
+            self.volume_key = None;
+            self.volume = None;
+        }
         if self.snap.as_ref().map(|s| (&s.app_id, &s.title, &s.artist))
             != next.as_ref().map(|s| (&s.app_id, &s.title, &s.artist))
         {
@@ -487,6 +542,8 @@ impl MusicPanel {
     /// the slider moves that player and not everything; else the master.
     fn refresh_volume(&mut self) {
         self.audio = Audio::new().ok();
+        let master = self.audio.as_ref().and_then(Audio::volume);
+        self.master_silent = master.is_some_and(silent);
         self.volume_key = None;
         if self.raw {
             self.volume = None;
@@ -497,7 +554,7 @@ impl MusicPanel {
             }
             return;
         }
-        self.volume = self.audio.as_ref().and_then(Audio::volume);
+        self.volume = master;
         let row = match (&self.audio, &self.snap) {
             (Some(audio), Some(snap)) => player_row(&audio.apps(), &snap.app_id).map(|r| (r.level, r.muted, r.key.clone())),
             _ => None,
@@ -506,6 +563,19 @@ impl MusicPanel {
             self.volume = Some((level, muted));
             self.volume_key = Some(key);
         }
+    }
+
+    fn pause_player(&self) {
+        if !self.raw && let Some(s) = &self.snap && s.playing {
+            self.svc.pause(&s.app_id);
+        }
+    }
+
+    fn set_level(&mut self, value: (f32, bool)) {
+        let was_silent = self.volume.is_some_and(silent);
+        self.volume = Some(value);
+        if self.volume_key.is_none() { self.master_silent = silent(value); }
+        if !was_silent && silent(value) { self.pause_player(); }
     }
 
     /// Keep a full finger-width hit target around the vertical fader.
@@ -645,10 +715,11 @@ impl MusicPanel {
         hits.push(HitRegion { rect: close, action: Action::MusicSources, drag: false });
     }
 
-    fn draw_art(&self, p: &mut Painter, art: RectF, accent: Rgba, playing: bool, history: &[f32; BARS]) {
+    fn draw_art(&self, p: &mut Painter, art: RectF, accent: Rgba) {
         let theme = p.theme.clone();
-        if playing {
-            p.glow(art.x + art.w / 2.0, art.y + art.h / 2.0, art.w * 0.9, Rgba(accent.0, accent.1, accent.2, GLOW_ALPHA));
+        let gain = self.wave.gain;
+        if gain > 0.0 {
+            p.glow(art.x + art.w / 2.0, art.y + art.h / 2.0, art.w * 0.9, Rgba(accent.0, accent.1, accent.2, (GLOW_ALPHA as f32 * gain) as u8));
         }
         match &self.art {
             Some(bmp) => p.image(bmp, art, ART_RADIUS),
@@ -661,8 +732,8 @@ impl MusicPanel {
                 }
             }
         }
-        if !playing {
-            p.round_rect(art, ART_RADIUS, Rgba(0, 0, 0, PAUSED_SHADE));
+        if gain < 1.0 {
+            p.round_rect(art, ART_RADIUS, Rgba(0, 0, 0, (PAUSED_SHADE as f32 * (1.0 - gain)) as u8));
         }
         p.sheen(art, ART_RADIUS, Rgba(255, 255, 255, 255), 24);
         p.round_rect_stroke(art, ART_RADIUS, 1.0, Rgba(255, 255, 255, 36));
@@ -674,7 +745,7 @@ impl MusicPanel {
         let (bar_w, gap, tall) = (1.6, 2.5, badge.h * 0.52);
         let x0 = badge.x + (badge.w - 3.0 * bar_w - 2.0 * gap) / 2.0;
         let bottom = badge.y + (badge.h + tall) / 2.0;
-        for (i, h) in eq_bars(playing, history).into_iter().enumerate() {
+        for (i, h) in eq_bars(gain, &self.wave.history).into_iter().enumerate() {
             let x = x0 + i as f32 * (bar_w + gap);
             p.round_rect(RectF { x, y: bottom - tall * h, w: bar_w, h: tall * h }, bar_w / 2.0, ink);
         }
@@ -698,6 +769,7 @@ impl Panel for MusicPanel {
     fn on_close(&mut self, _ctx: &mut Ctx) {
         self.open = false;
         self.meter.open(false);
+        self.wave = Wave::new();
         self.audio = None;
         self.page = None;
         self.drag = None;
@@ -723,12 +795,14 @@ impl Panel for MusicPanel {
             [only] if self.players.len() == 1 => Some(only.key.as_str()),
             _ => None,
         });
-        let history = if s.playing { self.meter.history(meter_key) } else { [0.0; BARS] };
-        self.draw_art(p, art, accent, s.playing, &history);
+        let active = s.playing && !self.master_silent && !self.volume.is_some_and(silent);
+        let peaks = if active { self.meter.history(meter_key) } else { None };
+        self.wave.update(now, active, peaks);
+        self.draw_art(p, art, accent);
         draw_titles(p, text, &s, accent, self.raw, hits);
         let glow = self.pressed.and_then(|(a, at)| press_glow(now.saturating_sub(at)).map(|k| (a, k)));
         if self.raw {
-            let peak = history.iter().rev().take(9).copied().fold(0.0_f32, f32::max);
+            let peak = self.wave.gain * self.wave.history.iter().rev().take(9).copied().fold(0.0_f32, f32::max);
             let db = if peak > 0.0001 { format!("{:.0} dBFS", 20.0 * peak.log10()) } else { "−∞ dBFS".into() };
             let info = RectF { x: volume.x - 105.0, y: top + 20.0, w: 92.0, h: 18.0 };
             p.text(tr("Peak"), info, &TextStyle { size: 11.0, weight: 500, color: theme.subtext, align: Align::Right, ..TextStyle::default() });
@@ -749,7 +823,7 @@ impl Panel for MusicPanel {
             (None, d) => pos as f32 / d as f32,
         };
         let seek_y = art.y + ART + SEEK_GAP;
-        draw_seek(p, RectF { x: area.x, y: seek_y, w: area.w, h: 0.0 }, (duration > 0).then_some(frac), &history, accent);
+        draw_seek(p, RectF { x: area.x, y: seek_y, w: area.w, h: 0.0 }, (duration > 0).then_some(frac), &self.wave, accent);
         if self.raw {
             let foot = RectF { x: area.x, y: seek_y + 12.0, w: area.w, h: 18.0 };
             let style = TextStyle { size: 11.5, weight: 500, color: theme.subtext, ..TextStyle::default() };
@@ -846,25 +920,22 @@ impl Panel for MusicPanel {
                     };
                     if let Err(e) = done {
                         log::debug(&format!("music volume: {e}"));
+                        return false;
                     }
-                }
-                if let Some(v) = &mut self.volume {
-                    v.0 = f;
-                    if f > 0.0 {
-                        v.1 = false;
-                    }
+                    let muted = f == 0.0 && self.volume.is_some_and(|(_, muted)| muted);
+                    self.set_level((f, muted));
                 }
                 true
             }
             Action::ToggleMute => {
-                if let (Some(a), Some(v)) = (&self.audio, &mut self.volume) {
+                if let (Some(a), Some(v)) = (&self.audio, self.volume) {
                     let m = !v.1;
                     let done = match &self.volume_key {
                         Some(key) => a.set_app_mute(key, m),
                         None => a.set_speaker_mute(m),
                     };
                     match done {
-                        Ok(()) => v.1 = m,
+                        Ok(()) => self.set_level((v.0, m)),
                         Err(e) => log::debug(&format!("music mute: {e}")),
                     }
                 }
@@ -888,20 +959,37 @@ impl Panel for MusicPanel {
                 self.reconcile(ctx);
                 true
             }
+            AppEvent::MusicLevels(rows) => {
+                let Some(s) = &self.snap else { return false };
+                let row = if let Some(key) = &self.volume_key {
+                    rows.iter().find(|row| &row.key == key)
+                } else if self.raw {
+                    rows.iter().find(|row| row.key == s.app_id)
+                } else {
+                    player_row(rows, &s.app_id)
+                };
+                let Some(row) = row else { return false };
+                let value = (row.level, row.muted);
+                if self.volume_key.as_ref() != Some(&row.key) {
+                    self.volume_key = Some(row.key.clone());
+                    self.volume = None;
+                }
+                self.set_level(value);
+                true
+            }
             AppEvent::AudioDeviceChanged => {
                 self.meter.refresh();
                 if self.open { self.refresh_volume(); }
                 true
             }
             AppEvent::Volume { level, muted } => {
-                // The master volume moved; the row shows the player's own
-                // level when it has one, and that did not change.
-                if self.volume_key.is_some() {
-                    false
-                } else {
-                    self.volume = Some((*level, *muted));
-                    self.snap.is_some()
-                }
+                // System mute also silences a player with its own fader.
+                let value = (*level, *muted);
+                let was_silent = self.master_silent;
+                self.master_silent = silent(value);
+                if self.volume_key.is_none() { self.volume = Some(value); }
+                if !was_silent && self.master_silent { self.pause_player(); }
+                self.snap.is_some()
             }
             AppEvent::Lyrics { key, lines } => {
                 if self.lyrics_pending.as_ref() == Some(key) {
@@ -918,6 +1006,7 @@ impl Panel for MusicPanel {
     }
 
     fn tick_ms(&self) -> Option<u32> {
+        if self.snap.is_some() && self.wave.moving() { return Some(16); }
         let moving = self.page.is_none() && self.snap.as_ref().is_some_and(|s| s.playing);
         let age = self.pressed.map(|(_, at)| now_ms().saturating_sub(at));
         frame_interval(moving, age)
@@ -925,7 +1014,7 @@ impl Panel for MusicPanel {
 
     fn live(&self) -> Option<Live> {
         let s = self.snap.as_ref()?;
-        if !s.playing {
+        if !s.playing || (self.raw && (self.master_silent || self.volume.is_some_and(silent))) {
             return None;
         }
         Some(Live {
@@ -1111,13 +1200,53 @@ mod tests {
     }
 
     #[test]
+    fn pause_freezes_the_trace_and_eases_to_a_flat_line() {
+        let mut wave = Wave::new();
+        wave.update(0, true, Some([0.8; BARS]));
+        wave.update(RISE_MS, true, None);
+        assert_eq!(wave.gain, 1.0);
+        wave.update(500, false, None);
+        assert_eq!(wave.gain, 1.0);
+        wave.update(500 + SETTLE_MS / 2, false, None);
+        assert_eq!(wave.gain, 0.5);
+        assert_eq!(wave.history, [0.8; BARS]);
+        assert!(wave.moving());
+        wave.update(500 + SETTLE_MS, false, None);
+        assert_eq!(wave.gain, 0.0);
+        assert!(!wave.moving());
+    }
+
+    #[test]
+    fn reversing_a_fade_keeps_the_last_visible_height() {
+        let mut wave = Wave::new();
+        wave.update(0, true, Some([1.0; BARS]));
+        wave.update(RISE_MS / 2, true, None);
+        wave.update(170, false, None);
+        assert_eq!(wave.gain, 0.5);
+        wave.update(270, false, None);
+        let height = wave.gain;
+        assert!(height > 0.0 && height < 0.5);
+        wave.update(275, true, None);
+        assert_eq!(wave.gain, height);
+        wave.update(275 + RISE_MS, true, None);
+        assert_eq!(wave.gain, 1.0);
+    }
+
+    #[test]
+    fn only_zero_volume_or_mute_is_silent() {
+        assert!(silent((0.0, false)));
+        assert!(silent((0.7, true)));
+        assert!(!silent((0.001, false)));
+    }
+
+    #[test]
     fn the_badge_bars_move_while_playing_and_rest_when_paused() {
         let mut peaks = [0.0; BARS];
-        let rest = eq_bars(false, &peaks);
+        let rest = eq_bars(0.0, &peaks);
         assert!(rest.iter().all(|h| *h == rest[0]));
-        let a = eq_bars(true, &peaks);
+        let a = eq_bars(1.0, &peaks);
         peaks[BARS - 1] = 1.0;
-        let b = eq_bars(true, &peaks);
+        let b = eq_bars(1.0, &peaks);
         assert_ne!(a, b);
         assert!(a.iter().chain(&b).all(|h| (0.25..=1.0).contains(h)));
     }

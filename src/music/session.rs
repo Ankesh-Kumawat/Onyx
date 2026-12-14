@@ -89,6 +89,7 @@ const ART_RETRY_MS: u64 = 700;
 /// The session buttons act on, kept apart so the UI never waits on `State`.
 #[derive(Default)]
 struct Shown {
+    app_id: String,
     session: Option<Session>,
     start_ticks: i64,
     duration_ms: u64,
@@ -154,6 +155,17 @@ impl MusicService {
         }
         let weak = Arc::downgrade(&self.shared);
         crate::net::spawn("music-select", move || refresh(&weak));
+    }
+
+    /// Never toggle on silence. A late volume event must not restart a paused
+    /// player or affect another app selected by the session worker.
+    pub fn pause(&self, app_id: &str) {
+        let Ok(shown) = self.shared.shown.lock() else { return };
+        if shown.app_id == app_id && let Some(s) = &shown.session
+            && let Err(e) = s.TryPauseAsync()
+        {
+            log::debug(&format!("media pause failed: {e}"));
+        }
     }
 
     /// Sends a button press to the shown session. Never blocks the caller.
@@ -321,6 +333,7 @@ fn refresh(weak: &Weak<Shared>) {
     if let Ok(mut shown) = shared.shown.lock() {
         *shown = match (&snap, pick) {
             (Some(s), Some(i)) => Shown {
+                app_id: s.app_id.clone(),
                 session: Some(st.sessions[i].session.clone()),
                 start_ticks: st.sessions[i]
                     .session

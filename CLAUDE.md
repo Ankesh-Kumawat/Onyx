@@ -118,6 +118,10 @@ app's session disappears. Multiple tabs from one app share a choice.
 `music/meter.rs` uses Core Audio session callbacks on an MTA worker. It
 checks for sustained peaks briefly on stream changes and samples levels
 while Music is open. A fine, tapered curve shows the 72 most recent peaks.
+Pause or mute freezes the last trace and eases it flat over 460 ms. Playback
+brings it back over 320 ms. Muting or zeroing the selected app or master
+volume requests pause on the matching Windows media session. Unmuting
+does not resume playback.
 Audio-only sources on the default output offer volume and mute. They never
 send lyrics requests or transport commands. No audio samples are recorded.
 

@@ -17,7 +17,7 @@ pub const BARS: usize = 72;
 type History = [f32; BARS];
 type Levels = Arc<Mutex<Vec<(String, History)>>>;
 
-enum Request { Refresh, Open(bool), Stop }
+enum Request { Refresh, Levels, Open(bool), Stop }
 
 #[implement(IAudioSessionNotification, IAudioSessionEvents)]
 struct Listener { tx: Sender<Request> }
@@ -38,7 +38,10 @@ impl IAudioSessionEvents_Impl for Listener_Impl {
         let _ = self.tx.send(Request::Refresh);
         Ok(())
     }
-    fn OnSimpleVolumeChanged(&self, _: f32, _: BOOL, _: *const GUID) -> Result<()> { Ok(()) }
+    fn OnSimpleVolumeChanged(&self, _: f32, _: BOOL, _: *const GUID) -> Result<()> {
+        let _ = self.tx.send(Request::Levels);
+        Ok(())
+    }
     fn OnDisplayNameChanged(&self, _: &PCWSTR, _: *const GUID) -> Result<()> { Ok(()) }
     fn OnIconPathChanged(&self, _: &PCWSTR, _: *const GUID) -> Result<()> { Ok(()) }
     fn OnChannelVolumeChanged(&self, _: u32, _: *const f32, _: u32, _: *const GUID) -> Result<()> { Ok(()) }
@@ -105,13 +108,13 @@ impl Meter {
         crate::net::spawn("music-levels", move || {
             let Ok(audio) = Audio::new() else { return };
             let mut open = false;
-            let mut previous = Vec::new();
+            let mut previous: Vec<AppVolume> = Vec::new();
             let mut previous_device = None;
             let mut histories: Vec<(String, History)> = Vec::new();
             'bind: loop {
                 let watch = Watch::bind(&audio, sender.clone()).ok();
                 let meters = watch.as_ref().map(|w| w.meters.as_slice()).unwrap_or_default();
-                let apps = audio.apps();
+                let mut apps = audio.apps();
                 let device = audio.default_output_name();
                 histories.retain(|(key, _)| meters.iter().any(|(k, _)| k == key));
                 for app in &apps {
@@ -133,9 +136,11 @@ impl Meter {
                         levels.clone_from(&histories);
                     }
                     let audible: Vec<AppVolume> = apps.iter().filter(|app| {
-                        histories.iter().any(|(key, h)| *key == app.key && sustained(h))
+                        // Keep the unmute control available for an active, previously heard stream.
+                        let muted = (app.muted || app.level <= 0.0) && previous.iter().any(|old| old.key == app.key);
+                        histories.iter().any(|(key, h)| *key == app.key && (muted || sustained(h)))
                     }).cloned().collect();
-                    if audible != previous || device != previous_device {
+                    if !audible.iter().map(|a| &a.key).eq(previous.iter().map(|a| &a.key)) || device != previous_device {
                         events.send(AppEvent::MusicOutputs(audible.clone(), device.clone()));
                         previous_device.clone_from(&device);
                         previous = audible;
@@ -158,6 +163,15 @@ impl Meter {
                             if on { continue 'bind; }
                         }
                         Request::Refresh => continue 'bind,
+                        Request::Levels => {
+                            // Mixer changes don't require rebuilding the meter subscriptions.
+                            let rows = audio.apps();
+                            let changed: Vec<_> = rows.iter().filter(|row| apps.iter().any(|old|
+                                old.key == row.key && (old.level != row.level || old.muted != row.muted)
+                            )).cloned().collect();
+                            apps = rows;
+                            if !changed.is_empty() { events.send(AppEvent::MusicLevels(changed)); }
+                        }
                     }
                 }
             }
@@ -168,10 +182,9 @@ impl Meter {
     pub fn open(&self, on: bool) { let _ = self.tx.send(Request::Open(on)); }
     pub fn refresh(&self) { let _ = self.tx.send(Request::Refresh); }
 
-    pub fn history(&self, key: Option<&str>) -> History {
-        self.levels.try_lock().ok().and_then(|levels| {
-            levels.iter().find(|(k, _)| Some(k.as_str()) == key).map(|(_, h)| *h)
-        }).unwrap_or([0.0; BARS])
+    pub fn history(&self, key: Option<&str>) -> Option<History> {
+        let levels = self.levels.try_lock().ok()?;
+        Some(levels.iter().find(|(k, _)| Some(k.as_str()) == key).map_or([0.0; BARS], |(_, h)| *h))
     }
 }
 

@@ -59,6 +59,7 @@ pub enum AppEvent {
     /// The media session to show changed (None: nothing is playing anywhere).
     Media(Option<crate::music::MediaSnapshot>, Vec<(String, bool)>),
     MusicOutputs(Vec<crate::controls::audio::AppVolume>, Option<String>),
+    MusicLevels(Vec<crate::controls::audio::AppVolume>),
     /// Lyrics for (title, artist); empty when none were found.
     Lyrics { key: (String, String), lines: Vec<crate::music::lyrics::LyricLine> },
     /// The weather at `place` (as the user typed it), or why there is none.
