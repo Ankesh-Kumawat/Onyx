@@ -128,7 +128,7 @@ fn rect_i(r: RECT) -> RectI {
 }
 
 /// Every screen: its whole rect and work area.
-fn screens() -> Vec<(RectI, RectI)> {
+pub(super) fn screens() -> Vec<(RectI, RectI)> {
     let of = |m: &MonitorInfo| {
         let r = RECT { left: m.rect.left, top: m.rect.top, right: m.rect.right, bottom: m.rect.bottom };
         let mut mi = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
@@ -142,6 +142,19 @@ fn screens() -> Vec<(RectI, RectI)> {
 fn changes(gone: &[RectI], here: &[RectI], ours: &[RectI]) -> Vec<(RectI, RectI)> {
     let one = |(screen, work): (RectI, RectI)| (work, settled_keeping(work, screen, gone, here, ours));
     screens().into_iter().map(one).filter(|(old, new)| old != new).collect()
+}
+
+/// Moves maximised/snapped windows when an appbar change moved a screen's
+/// work area directly (before `keep` ran).
+pub(super) fn follow_appbars(before: &[(RectI, RectI)]) {
+    let after = screens();
+    for (screen, new_work) in after {
+        if let Some((_, old_work)) = before.iter().find(|(s, _)| *s == screen)
+            && *old_work != new_work
+        {
+            move_windows(*old_work, new_work);
+        }
+    }
 }
 
 /// While our dock runs: the bars at `gone` (Windows' hidden ones, and
