@@ -133,6 +133,7 @@ pub struct App {
     /// Whether the island is solid now (see `solid_closed`).
     solid_now: bool,
     text: TextCache,
+    edge_volume: crate::window::edge_volume::EdgeSliders,
     monitor: MonitorInfo,
     monitor_count: usize,
     size: SizeClass,
@@ -391,6 +392,7 @@ impl App {
             tinted: None,
             solid_now: false,
             text: TextCache::default(),
+            edge_volume: Default::default(),
             monitor,
             monitor_count: monitors::enumerate().len(),
             size: SizeClass::Collapsed,
@@ -1232,6 +1234,15 @@ impl App {
         }
     }
 
+    fn edge_level(&mut self, kind: crate::window::edge_volume::Kind, value: (f32, bool)) {
+        if !self.polling || self.paused || self.presence == Presence::Hidden || self.size == SizeClass::Expanded {
+            return;
+        }
+        if self.edge_volume.reveal(&self.dev, &self.text, &self.tx, &self.cfg.current, &self.monitor, kind, Some(value)) {
+            popup::osd::keep_away(u64::from(self.cfg.current.popups.duration_ms).max(OSD_AWAY_MS));
+        }
+    }
+
     pub fn on_event(&mut self, e: AppEvent) {
         taskbar::on_event(&e);
         // The Quick Controls tab shows these too.
@@ -1290,13 +1301,24 @@ impl App {
                     a.rebind();
                 }
             }
-            AppEvent::Volume { level, muted } if self.cfg.current.popups.volume => {
-                self.push_popup(PopupKind::Volume { level, muted });
+            AppEvent::EdgeVolume(id, input) => {
+                if let Some(action) = self.edge_volume.input(id, input, &self.dev, &self.text) {
+                    self.edge_volume.clear();
+                    if self.panels.iter().any(|p| p.id() == PanelId::Controls) && self.show_tab(PanelId::Controls) {
+                        self.held_until = Some(Self::now_ms() + DOCK_HOLD_MS);
+                        self.panel_action(&Action::Ctl(action));
+                    }
+                }
+            }
+            AppEvent::Volume { level, muted } => {
+                if self.cfg.current.popups.volume {
+                    self.edge_level(crate::window::edge_volume::Kind::Volume, (level, muted));
+                }
             }
             AppEvent::MicMuted(m) if self.cfg.current.popups.mic => self.push_popup(PopupKind::Mic(m)),
             AppEvent::CapsLock(on) if self.cfg.current.popups.caps_lock => self.push_popup(PopupKind::Caps(on)),
             AppEvent::Brightness(b) if self.cfg.current.popups.brightness => {
-                self.push_popup(PopupKind::Brightness(b));
+                self.edge_level(crate::window::edge_volume::Kind::Brightness, (f32::from(b) / 100.0, false));
             }
             AppEvent::BluetoothConnected { name, battery } if self.cfg.current.popups.bluetooth => {
                 self.push_popup(PopupKind::Bluetooth { name, battery });
@@ -1318,8 +1340,7 @@ impl App {
             | AppEvent::Notifications(_)
             | AppEvent::NotificationAccess(_)
             | AppEvent::Controls(_) => self.route_to_panels(&e),
-            AppEvent::Volume { .. }
-            | AppEvent::MicMuted(_)
+            AppEvent::MicMuted(_)
             | AppEvent::CapsLock(_)
             | AppEvent::Brightness(_)
             | AppEvent::BluetoothConnected { .. }
@@ -1396,6 +1417,7 @@ impl App {
     }
 
     fn apply_config(&mut self) {
+        self.edge_volume.clear();
         // Settings may have switched it already; the words are drawn again below.
         if crate::i18n::apply(&self.cfg.current.general.language) {
             // Changed in the file: an open Settings window follows too.
@@ -1454,6 +1476,7 @@ impl App {
     }
 
     fn set_polling(&mut self, on: bool) {
+        if !on { self.edge_volume.clear(); }
         if on == self.polling {
             return;
         }
@@ -1528,6 +1551,7 @@ impl App {
     /// Cursor poll: hover dwell opens the island; follows the cursor across
     /// monitors while closed; collapses if the cursor left without a leave event.
     fn on_poll(&mut self) {
+        popup::osd::recheck(Self::now_ms());
         let mut pt = POINT::default();
         if unsafe { GetCursorPos(&mut pt) }.is_err() {
             return;
@@ -1543,6 +1567,7 @@ impl App {
         )));
         let now = unsafe { GetTickCount64() };
         let delay = self.cfg.current.island.hover_delay_ms;
+        self.edge_volume.poll(&self.dev, &self.text, &self.tx, &self.cfg.current, &self.monitor, now, pt.x, pt.y);
         if self.size == SizeClass::Expanded {
             self.dwell.update(inside, now, delay);
             if inside {
@@ -1891,6 +1916,17 @@ impl App {
                     self.turn_tabs(-delta);
                     return Some(LRESULT(0));
                 }
+                if let Some(hit) = hit_test(&self.hits, x, y) {
+                    let slider = match &hit.action {
+                        Action::VolumeBar => Some(None),
+                        Action::Ctl(crate::controls::panel::CtlAction::Slider(s)) => Some(Some(*s)),
+                        _ => None,
+                    };
+                    if let Some(target) = slider {
+                        if self.dragging.is_none() { self.panel_action(&Action::WheelLevel(target, delta)); }
+                        return Some(LRESULT(0));
+                    }
+                }
                 self.panels[self.active].on_hover(x, y);
                 if self.panels[self.active].on_wheel(delta) {
                     self.redraw();
@@ -2126,7 +2162,7 @@ impl Drop for App {
 }
 
 /// The character a `WM_CHAR` completes: some (emoji) come as two.
-fn joined(half: &mut Option<u16>, unit: u16) -> Option<char> {
+pub(crate) fn joined(half: &mut Option<u16>, unit: u16) -> Option<char> {
     let first = half.take();
     if (0xD800..0xDC00).contains(&unit) {
         *half = Some(unit);

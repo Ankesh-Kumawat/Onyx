@@ -42,6 +42,7 @@ pub const WM_APP_NET: u32 = WM_APP + 14;
 
 #[derive(Debug)]
 pub enum AppEvent {
+    EdgeVolume(isize, crate::window::edge_volume::Input),
     ConfigChanged,
     /// A bar along a screen edge took, moved or gave back its space.
     WorkArea,

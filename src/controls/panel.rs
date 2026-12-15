@@ -55,6 +55,8 @@ pub enum CtlAction {
     PickOutput(usize),
     /// Opens or closes the list of apps with their own levels.
     ShowApps,
+    MixerPage(bool),
+    AppMute(usize),
     /// The tile's switch.
     Toggle(TileId),
     /// The tile's › part, or a tile that opens something.
@@ -305,8 +307,8 @@ const HELP_W: f32 = 120.0;
 const HELP_H: f32 = 28.0;
 const DOTS_W: f32 = 14.0;
 const ROW_H: f32 = 28.0;
-/// An app's row in the apps list: its name over its slider.
-const APP_ROW_H: f32 = 38.0;
+/// Maximum simultaneous faders before paging.
+const MIXER_PAGE: usize = 6;
 /// The button beside the output chip that opens the apps list.
 const APPS_BTN: f32 = 28.0;
 const DETAIL_ROW_H: f32 = 42.0;
@@ -476,6 +478,8 @@ pub struct ControlsPanel {
     last_send: Option<u64>,
     outputs_open: bool,
     apps_open: bool,
+    mixer_page: usize,
+    mixer_readout: Option<(String, u64)>,
     page: usize,
     detail: Option<DetailKind>,
     detail_scroll: f32,
@@ -492,6 +496,8 @@ impl ControlsPanel {
             last_send: None,
             outputs_open: false,
             apps_open: false,
+            mixer_page: 0,
+            mixer_readout: None,
             page: 0,
             detail: None,
             detail_scroll: 0.0,
@@ -523,6 +529,7 @@ impl ControlsPanel {
             Slider::App(i) => {
                 let Some(a) = st.apps.get_mut(i) else { return false };
                 (a.level, a.muted) = (f, a.muted && f <= 0.0);
+                self.mixer_readout = Some((a.key.clone(), tick_ms() + 1200));
                 ControlAction::AppVolume(a.key.clone(), f)
             }
         };
@@ -640,30 +647,61 @@ impl ControlsPanel {
         }
     }
 
-    /// Each app playing sound, with its own level (in place of the cards).
+    fn turn_mixer(&mut self, forward: bool) -> bool {
+        let count = self.state.as_ref().map_or(0, |s| s.apps.len());
+        let last = count.saturating_sub(1) / MIXER_PAGE;
+        let page = if forward { (self.mixer_page + 1).min(last) } else { self.mixer_page.saturating_sub(1) };
+        if self.dragging.is_some() || page == self.mixer_page { return false; }
+        self.mixer_page = page;
+        true
+    }
+
+    /// The mixer uses the whole panel so every fader has a wide drag target.
     fn draw_apps(&self, p: &mut Painter, r: RectF, st: &ControlsState, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
         card(p, r);
         let head = RectF { x: r.x + 8.0, y: r.y + 6.0, w: r.w - 16.0, h: 26.0 };
         p.icon(GLYPH_BACK, RectF { w: 24.0, ..head }, 11.0, theme.text);
         let t = TextStyle { size: 12.5, weight: 700, color: theme.text, ..TextStyle::default() };
-        p.text(tr("Volume per app"), RectF { x: head.x + 28.0, w: head.w - 28.0, ..head }, &t);
-        hits.push(HitRegion { rect: head, action: Action::Ctl(CtlAction::ShowApps), drag: false });
+        let back = RectF { w: head.w - if st.apps.len() > MIXER_PAGE { 110.0 } else { 0.0 }, ..head };
+        p.text(tr("Volume per app"), RectF { x: back.x + 28.0, w: back.w - 28.0, ..back }, &t);
+        hits.push(HitRegion { rect: back, action: Action::Ctl(CtlAction::ShowApps), drag: false });
         let body = RectF { x: r.x + 14.0, y: head.y + head.h + 4.0, w: r.w - 28.0, h: r.h - head.h - 14.0 };
         if st.apps.is_empty() {
             let t = TextStyle { size: 11.5, color: theme.subtext, ..TextStyle::default() };
             return p.text(tr("No app is playing sound"), RectF { h: ROW_H, ..body }, &t);
         }
-        let name = TextStyle { size: 11.5, color: theme.text, ..TextStyle::default() };
-        let mut y = body.y;
-        for (i, a) in st.apps.iter().enumerate() {
-            if y + APP_ROW_H > body.y + body.h {
-                break;
+        let pages = st.apps.len().div_ceil(MIXER_PAGE);
+        if pages > 1 {
+            let end = head.x + head.w;
+            let label = format!("{} / {}", self.mixer_page + 1, pages);
+            p.text(&label, RectF { x: end - 78.0, w: 52.0, ..head }, &TextStyle { align: Align::Center, ..t });
+            for (forward, x, glyph) in [(false, end - 104.0, '\u{E76B}'), (true, end - 26.0, '\u{E76C}')] {
+                let btn = RectF { x, w: 26.0, ..head };
+                let enabled = if forward { self.mixer_page + 1 < pages } else { self.mixer_page > 0 };
+                p.icon(glyph, btn, 12.0, if enabled { theme.text } else { fade(theme.text, 70) });
+                hits.push(HitRegion { rect: btn, action: Action::Ctl(CtlAction::MixerPage(forward)), drag: false });
             }
-            p.text(&a.name, RectF { x: body.x, y, w: body.w, h: 16.0 }, &name);
-            let bar = RectF { x: body.x, y: y + 17.0, w: body.w, h: 16.0 };
-            draw_slider(p, bar, a.level, !a.muted, Slider::App(i), true, hits);
-            y += APP_ROW_H;
+        }
+        let start = self.mixer_page * MIXER_PAGE;
+        let count = (st.apps.len() - start).min(MIXER_PAGE);
+        let step = (body.w / count as f32).min(126.0);
+        let name = TextStyle { size: 11.5, weight: 600, align: Align::Center, color: theme.text, ..TextStyle::default() };
+        for (j, a) in st.apps.iter().skip(start).take(count).enumerate() {
+            let i = start + j;
+            let cx = body.x + body.w * 0.5 + (j as f32 + 0.5 - count as f32 * 0.5) * step;
+            let bar = RectF { x: cx - 21.0, y: body.y + 3.0, w: 42.0, h: body.h - 54.0 };
+            crate::ui::level::draw(p, bar, crate::ui::level::Axis::Vertical, if a.muted { 0.0 } else { a.level }, theme.text);
+            hits.push(HitRegion { rect: bar, action: Action::Ctl(CtlAction::Slider(Slider::App(i))), drag: true });
+            let btn = RectF { x: cx - step * 0.5 + 2.0, y: bar.y + bar.h + 3.0, w: step - 4.0, h: 44.0 };
+            let action = RectF { h: 22.0, ..btn };
+            if self.mixer_readout.as_ref().is_some_and(|(key, until)| key == &a.key && tick_ms() < *until) {
+                p.text(&percent(if a.muted { 0.0 } else { a.level }), action, &name);
+            } else {
+                p.icon(volume_glyph(a.level, a.muted), action, 14.0, if a.muted { theme.subtext } else { theme.text });
+            }
+            p.text(&a.name, RectF { y: btn.y + 22.0, h: 18.0, ..btn }, &name);
+            hits.push(HitRegion { rect: btn, action: Action::Ctl(CtlAction::AppMute(i)), drag: false });
         }
     }
 
@@ -949,8 +987,8 @@ fn heading(p: &mut Painter, card: RectF, icon: RectF, label: &str, value: Option
 }
 
 fn draw_slider(p: &mut Painter, bar: RectF, value: f32, live: bool, which: Slider, enabled: bool, hits: &mut Vec<HitRegion>) {
-    let c = if live { p.theme.accent } else { p.theme.subtext };
-    p.slider(bar, value, c);
+    let ink = p.theme.text;
+    crate::ui::level::draw(p, bar, crate::ui::level::Axis::Horizontal, if live { value } else { 0.0 }, ink);
     if enabled {
         // A taller grab area than the bar; x and width must match the bar.
         let grab = RectF { y: bar.y - 6.0, h: bar.h + 12.0, ..bar };
@@ -1022,6 +1060,7 @@ impl Panel for ControlsPanel {
     fn on_close(&mut self, _ctx: &mut Ctx) {
         // Dropping the service ends its thread.
         self.service = None;
+        self.mixer_readout = None;
         self.dragging = None;
         self.last_send = None;
         self.outputs_open = false;
@@ -1042,7 +1081,8 @@ impl Panel for ControlsPanel {
         let left = RectF { w: left_w, h: area.h - FOOT_H - GAP, ..area };
         let right = RectF { x: area.x + left_w + GAP + 4.0, w: area.w - left_w - GAP - 4.0, ..area };
         if self.apps_open {
-            self.draw_apps(p, left, &st, hits);
+            self.mixer_page = self.mixer_page.min(st.apps.len().saturating_sub(1) / MIXER_PAGE);
+            return self.draw_apps(p, area, &st, hits);
         } else if self.outputs_open {
             self.draw_outputs(p, left, &st, hits);
         } else {
@@ -1055,17 +1095,37 @@ impl Panel for ControlsPanel {
     }
 
     fn on_action(&mut self, a: &Action, _ctx: &mut Ctx) -> bool {
+        if let Action::WheelLevel(Some(slider), delta) = a {
+            let Some(st) = &self.state else { return false };
+            let level = match slider {
+                Slider::Volume => st.volume.map(|v| v.0),
+                Slider::Brightness => st.brightness,
+                Slider::App(i) => st.apps.get(*i).map(|app| app.level),
+            };
+            let Some(level) = level else { return false };
+            return self.slide(*slider, crate::ui::hit::wheel_level(level, *delta), true);
+        }
         let Action::Ctl(a) = a else { return false };
         match a {
             CtlAction::Slider(_) => false,
             CtlAction::Slide(s, f, done) => self.slide(*s, *f, *done),
             CtlAction::ShowOutputs => {
+                self.apps_open = false;
                 self.outputs_open = !self.outputs_open;
                 true
             }
             CtlAction::ShowApps => {
+                self.mixer_page = 0;
                 self.apps_open = !self.apps_open;
                 self.outputs_open = false;
+                true
+            }
+            CtlAction::MixerPage(forward) => self.turn_mixer(*forward),
+            CtlAction::AppMute(i) => {
+                let Some(app) = self.state.as_mut().and_then(|st| st.apps.get_mut(*i)) else { return false };
+                app.muted = !app.muted;
+                let action = ControlAction::AppMute(app.key.clone(), app.muted);
+                self.act(action);
                 true
             }
             CtlAction::PickOutput(i) => self.pick_output(*i),
@@ -1125,7 +1185,14 @@ impl Panel for ControlsPanel {
         }
     }
 
+    fn tick_ms(&self) -> Option<u32> {
+        let (_, until) = self.mixer_readout.as_ref()?;
+        let left = until.saturating_sub(tick_ms());
+        (self.apps_open && left > 0).then_some(left as u32)
+    }
+
     fn on_wheel(&mut self, delta: i32) -> bool {
+        if self.apps_open { return self.turn_mixer(delta < 0); }
         if self.detail.is_some() {
             self.detail_scroll = (self.detail_scroll - delta as f32 / 120.0 * WHEEL_STEP).max(0.0);
             return true;
@@ -1144,7 +1211,13 @@ impl Panel for ControlsPanel {
                     return false;
                 }
                 self.pending = None;
-                self.state = Some(merged(s.clone(), self.dragging));
+                let mut next = s.clone();
+                // Keep the same app under a captured pointer if another app
+                // appears or exits between drag events.
+                if matches!(self.dragging, Some((Slider::App(_), _))) && let Some(old) = &self.state {
+                    next.apps.clone_from(&old.apps);
+                }
+                self.state = Some(merged(next, self.dragging));
                 true
             }
             AppEvent::Volume { level, muted } => {

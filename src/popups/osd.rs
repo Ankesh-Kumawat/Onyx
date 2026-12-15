@@ -15,12 +15,13 @@ use windows::Win32::System::SystemInformation::GetTickCount64;
 use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::WindowsAndMessaging::{
-    EVENT_OBJECT_SHOW, FindWindowExW, FindWindowW, GetClassNameW, GetWindowRect, GetWindowThreadProcessId, IsWindowVisible, OBJID_WINDOW, SW_HIDE,
+    EVENT_OBJECT_SHOW, FindWindowExW, GetShellWindow, GetClassNameW, GetWindowRect, GetWindowThreadProcessId, IsWindowVisible, OBJID_WINDOW, SW_HIDE,
     ShowWindowAsync, WINEVENT_OUTOFCONTEXT,
 };
 use windows::core::{PCWSTR, w};
 
 const CLASS: PCWSTR = w!("XamlExplorerHostIslandWindow");
+const LEGACY: PCWSTR = w!("NativeHWNDHost");
 /// Windows' popup is smaller than this (DIP). The same class also carries
 /// Alt+Tab and Task View, which are far larger.
 const MAX_W: i32 = 420;
@@ -28,6 +29,7 @@ const MAX_H: i32 = 130;
 
 /// Until when (ms) the notch shows a level.
 static UNTIL: AtomicU64 = AtomicU64::new(0);
+static RECHECK_UNTIL: AtomicU64 = AtomicU64::new(0);
 
 thread_local! {
     static HOOK: Cell<Option<HWINEVENTHOOK>> = const { Cell::new(None) };
@@ -40,9 +42,14 @@ fn is_popup_size(w: i32, h: i32, dpi: u32) -> bool {
 }
 
 fn shell_process() -> u32 {
+    // The dock deliberately puts its own Shell_TrayWnd first for tray
+    // messages. The desktop shell window still belongs to Explorer.
     let mut pid = 0;
     unsafe {
-        if let Ok(tray) = FindWindowW(w!("Shell_TrayWnd"), None) {
+        let shell = GetShellWindow();
+        if !shell.is_invalid() {
+            GetWindowThreadProcessId(shell, Some(&mut pid));
+        } else if let Some(tray) = crate::taskbar::explorer::explorer_main_tray() {
             GetWindowThreadProcessId(tray, Some(&mut pid));
         }
     }
@@ -61,6 +68,8 @@ pub fn watch() {
 }
 
 pub fn stop() {
+    UNTIL.store(0, Ordering::Relaxed);
+    RECHECK_UNTIL.store(0, Ordering::Relaxed);
     if let Some(h) = HOOK.take() {
         unsafe {
             let _ = UnhookWinEvent(h);
@@ -70,28 +79,56 @@ pub fn stop() {
 
 /// The notch shows a level for the next `ms`: Windows' popup goes.
 pub fn keep_away(ms: u64) {
-    UNTIL.store(unsafe { GetTickCount64() } + ms, Ordering::Relaxed);
+    let now = unsafe { GetTickCount64() };
+    UNTIL.fetch_max(now + ms, Ordering::Relaxed);
+    // Brightness broadcasts and Explorer layout do not have a fixed order.
+    // Revisit a new host once it has a visible, nonzero client area.
+    RECHECK_UNTIL.fetch_max(now + ms.min(480), Ordering::Relaxed);
+    scan();
+}
+
+pub fn recheck(now: u64) {
+    if now < RECHECK_UNTIL.load(Ordering::Relaxed) { scan(); }
+}
+
+fn scan() {
     let pid = shell_process();
-    let mut at = None;
-    // Explorer has a handful of these; the bound only guards against a loop.
-    for _ in 0..64 {
-        let Ok(h) = (unsafe { FindWindowExW(None, at, CLASS, None) }) else { break };
-        hide_if_popup(h, pid);
-        at = Some(h);
+    for (class, legacy) in [(CLASS, false), (LEGACY, true)] {
+        let mut at = None;
+        for _ in 0..64 {
+            let Ok(h) = (unsafe { FindWindowExW(None, at, class, None) }) else { break };
+            hide_if_popup(h, pid, legacy);
+            at = Some(h);
+        }
     }
 }
 
-fn hide_if_popup(h: HWND, pid: u32) {
+fn hide_if_popup(h: HWND, pid: u32, legacy: bool) {
     let (mut r, mut owner) = (RECT::default(), 0);
     unsafe {
         GetWindowThreadProcessId(h, Some(&mut owner));
-        if owner != pid || !IsWindowVisible(h).as_bool() || GetWindowRect(h, &mut r).is_err() {
+        if owner == 0 || !IsWindowVisible(h).as_bool() || GetWindowRect(h, &mut r).is_err() {
             return;
         }
-        if is_popup_size(r.right - r.left, r.bottom - r.top, GetDpiForWindow(h)) {
-            let _ = ShowWindowAsync(h, SW_HIDE);
+        let (w, height, dpi) = (r.right - r.left, r.bottom - r.top, GetDpiForWindow(h));
+        if legacy {
+            if !is_legacy_size(w, height, dpi) || FindWindowExW(Some(h), None, w!("DirectUIHWND"), None).is_err() {
+                return;
+            }
+        } else if !is_popup_size(w, height, dpi) {
+            return;
         }
+        if owner != pid && !crate::taskmgr::sys::exe_path(owner).is_some_and(|path| {
+            let name = path.rsplit('\\').next().unwrap_or_default();
+            name.eq_ignore_ascii_case("ShellExperienceHost.exe") || name.eq_ignore_ascii_case("ShellHost.exe")
+        }) { return; }
+        let _ = ShowWindowAsync(h, SW_HIDE);
     }
+}
+
+fn is_legacy_size(w: i32, h: i32, dpi: u32) -> bool {
+    let dip = |v: i32| v * 96 / dpi.max(96) as i32;
+    (30..=520).contains(&dip(w)) && (30..=260).contains(&dip(h))
 }
 
 unsafe extern "system" fn on_show(_hook: HWINEVENTHOOK, _event: u32, hwnd: HWND, object: i32, child: i32, _thread: u32, _time: u32) {
@@ -101,14 +138,23 @@ unsafe extern "system" fn on_show(_hook: HWINEVENTHOOK, _event: u32, hwnd: HWND,
     let mut buf = [0u16; 64];
     let n = unsafe { GetClassNameW(hwnd, &mut buf) } as usize;
     // SAFETY: CLASS is a static string literal.
-    if buf[..n.min(buf.len())] == *unsafe { CLASS.as_wide() } {
-        hide_if_popup(hwnd, shell_process());
+    let class = &buf[..n.min(buf.len())];
+    let legacy = class == unsafe { LEGACY.as_wide() };
+    if legacy || class == unsafe { CLASS.as_wide() } {
+        hide_if_popup(hwnd, shell_process(), legacy);
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn legacy_flyouts_can_be_tall_but_never_screen_sized() {
+        assert!(is_legacy_size(96, 330, 144));
+        assert!(!is_legacy_size(1920, 1080, 144));
+        assert!(!is_legacy_size(0, 0, 96));
+    }
 
     #[test]
     fn only_the_small_popup_is_hidden_never_alt_tab() {

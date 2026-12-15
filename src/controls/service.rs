@@ -29,6 +29,7 @@ pub enum ControlAction {
     Volume(f32),
     /// One app's level: its program, 0..=1.
     AppVolume(String, f32),
+    AppMute(String, bool),
     SpeakerMute(bool),
     OutputDevice(String),
     MicMute(bool),
@@ -438,6 +439,7 @@ fn apply(d: &mut Devices, a: &ControlAction) -> Result<(), String> {
     match a {
         ControlAction::Volume(v) => win(audio()?.set_volume(*v)),
         ControlAction::AppVolume(key, v) => win(audio()?.set_app_volume(key, *v)),
+        ControlAction::AppMute(key, m) => win(audio()?.set_app_mute(key, *m)),
         ControlAction::SpeakerMute(m) => win(audio()?.set_speaker_mute(*m)),
         ControlAction::MicMute(m) => win(audio()?.set_mic_mute(*m)),
         ControlAction::OutputDevice(id) => match set_default_output(id) {

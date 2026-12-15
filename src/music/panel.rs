@@ -441,6 +441,7 @@ pub struct MusicPanel {
     volume: Option<(f32, bool)>,
     volume_key: Option<String>,
     master_silent: bool,
+    level_until: u64,
     wave: Wave,
     /// For while nothing plays.
     last: Option<empty::Last>,
@@ -479,6 +480,7 @@ impl MusicPanel {
             volume: None,
             volume_key: None,
             master_silent: false,
+            level_until: 0,
             wave: Wave::new(),
             last: None,
             places: Vec::new(),
@@ -579,26 +581,20 @@ impl MusicPanel {
     }
 
     /// Keep a full finger-width hit target around the vertical fader.
-    fn draw_volume(&self, p: &mut Painter, r: RectF, accent: Rgba, hits: &mut Vec<HitRegion>) {
+    fn draw_volume(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let Some((level, muted)) = self.volume else { return };
         let theme = p.theme.clone();
         let cx = r.x + r.w * 0.5;
-        let rail = RectF { x: cx - 8.0, y: r.y, w: 16.0, h: r.h - 25.0 };
-        let fill = if muted { 0.0 } else { level.clamp(0.0, 1.0) };
-        let height = rail.h * fill;
-        p.round_rect(rail, 8.0, Rgba(0, 0, 0, 68));
-        if height > 0.0 {
-            p.push_clip(RectF { y: rail.y + rail.h - height, h: height, ..rail });
-            p.round_rect(rail, 8.0, accent);
-            p.pop_clip();
-        }
-        p.sheen(rail, 8.0, Rgba(255, 255, 255, 255), 54);
-        p.round_rect_stroke(rail, 8.0, 1.0, Rgba(255, 255, 255, 66));
-        let y = rail.y + (rail.h - height).clamp(4.0, rail.h - 4.0);
-        p.round_rect(RectF { x: cx - 4.0, y: y - 1.0, w: 8.0, h: 2.0 }, 1.0, theme.text);
+        let rail = RectF { x: cx - 5.0, y: r.y, w: 10.0, h: r.h - 25.0 };
+        crate::ui::level::draw(p, rail, crate::ui::level::Axis::Vertical, if muted { 0.0 } else { level }, theme.text);
         hits.push(HitRegion { rect: RectF { x: r.x, w: r.w, ..rail }, action: Action::VolumeBar, drag: true });
         let icon = RectF { y: r.y + r.h - 24.0, h: 24.0, ..r };
-        p.icon(crate::controls::panel::volume_glyph(level, muted), icon, 13.0, theme.text);
+        if now_ms() < self.level_until && !muted {
+            let label = format!("{:.0}%", level * 100.0);
+            p.text(&label, icon, &TextStyle { size: 11.5, weight: 700, align: Align::Center, color: theme.text, ..TextStyle::default() });
+        } else {
+            p.icon(crate::controls::panel::volume_glyph(level, muted), icon, 13.0, theme.text);
+        }
         hits.push(HitRegion { rect: icon, action: Action::ToggleMute, drag: false });
     }
 
@@ -811,7 +807,7 @@ impl Panel for MusicPanel {
         } else {
             draw_controls(p, ctl, s.playing, accent, glow, hits);
         }
-        self.draw_volume(p, volume, accent, hits);
+        self.draw_volume(p, volume, hits);
         if let Some(page) = self.page {
             return self.draw_sources(p, RectF { y: art.y + ART + 13.0, h: 30.0, ..area }, hits, page);
         }
@@ -911,6 +907,11 @@ impl Panel for MusicPanel {
                 self.drag = Some(f.clamp(0.0, 1.0));
                 true
             }
+            Action::WheelLevel(None, delta) => {
+                let Some((level, _)) = self.volume else { return false };
+                let f = crate::ui::hit::wheel_level(level, *delta);
+                self.on_action(&Action::SetVolume(f), ctx)
+            }
             Action::SetVolume(f) => {
                 let f = f.clamp(0.0, 1.0);
                 if let Some(a) = &self.audio {
@@ -924,6 +925,7 @@ impl Panel for MusicPanel {
                     }
                     let muted = f == 0.0 && self.volume.is_some_and(|(_, muted)| muted);
                     self.set_level((f, muted));
+                    self.level_until = now_ms() + 1200;
                 }
                 true
             }
@@ -1007,6 +1009,7 @@ impl Panel for MusicPanel {
 
     fn tick_ms(&self) -> Option<u32> {
         if self.snap.is_some() && self.wave.moving() { return Some(16); }
+        if now_ms() < self.level_until { return Some(FRAME_MS); }
         let moving = self.page.is_none() && self.snap.as_ref().is_some_and(|s| s.playing);
         let age = self.pressed.map(|(_, at)| now_ms().saturating_sub(at));
         frame_interval(moving, age)

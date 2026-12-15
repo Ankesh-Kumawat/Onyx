@@ -35,6 +35,7 @@ pub enum Action {
     Listen(usize),
     /// The music panel's volume bar (a drag region).
     VolumeBar,
+    WheelLevel(Option<crate::controls::panel::Slider>, i32),
     /// Set the speaker volume (0..=1), from the volume bar.
     SetVolume(f32),
     /// Mute or unmute the speakers, from the volume bar's icon.
@@ -50,13 +51,18 @@ pub struct HitRegion {
     pub drag: bool,
 }
 
-/// Music volume rises bottom to top. Seek and Quick Controls stay horizontal.
+/// Music and per-app faders rise bottom to top.
 pub fn drag_fraction(base: &Action, r: RectF, x: f32, y: f32) -> f32 {
     let f = match base {
-        Action::VolumeBar => 1.0 - (y - r.y) / r.h.max(1.0),
+        Action::VolumeBar | Action::Ctl(crate::controls::panel::CtlAction::Slider(crate::controls::panel::Slider::App(_))) => 1.0 - (y - r.y) / r.h.max(1.0),
         _ => (x - r.x) / r.w.max(1.0),
     };
     f.clamp(0.0, 1.0)
+}
+
+/// Two percentage points per notch, including fractional touchpad deltas.
+pub fn wheel_level(level: f32, delta: i32) -> f32 {
+    (level + delta as f32 / 6000.0).clamp(0.0, 1.0)
 }
 
 /// What a drag on a `drag` region reports at fraction `f` across it;
@@ -94,6 +100,18 @@ mod tests {
     use super::*;
     use crate::layout::RectF;
     use crate::panels::PanelId;
+
+    #[test]
+    fn mixer_faders_and_precision_scrolling() {
+        use crate::controls::panel::{CtlAction, Slider};
+        let app = Action::Ctl(CtlAction::Slider(Slider::App(1)));
+        let bar = RectF { x: 30.0, y: 20.0, w: 42.0, h: 100.0 };
+        assert_eq!(drag_fraction(&app, bar, 40.0, 45.0), 0.75);
+        assert_eq!(drag_fraction(&app, bar, 40.0, 130.0), 0.0);
+        assert_eq!(wheel_level(0.99, 120), 1.0);
+        assert_eq!(wheel_level(0.01, -120), 0.0);
+        assert!((wheel_level(0.5, 60) - 0.51).abs() < 0.0001);
+    }
 
     #[test]
     fn volume_rises_up_and_seeking_stays_horizontal() {

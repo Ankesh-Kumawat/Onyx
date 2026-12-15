@@ -192,8 +192,7 @@ fn draw_small(p: &mut Painter, r: RectF, c: &PopupContent) {
     let rest = RectF { x: left, y: r.y, w: right - word_w - 8.0 - left, h: r.h };
     match c.level {
         Some(level) => {
-            let color = if c.muted { theme.subtext } else { theme.accent };
-            p.progress(RectF { y: r.y + (r.h - 5.0) / 2.0, h: 5.0, ..rest }, level, color);
+            crate::ui::level::draw(p, rest, crate::ui::level::Axis::Horizontal, if c.muted { 0.0 } else { level }, theme.text);
         }
         None => p.text(&c.title, rest, &TextStyle { align: Align::Left, ..word }),
     }
