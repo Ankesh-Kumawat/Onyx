@@ -325,7 +325,7 @@ impl Host {
     /// One button per app, for a bar at `scale`.
     pub(super) fn task_cells(&mut self, i: usize) -> Vec<TaskCell> {
         let scale = self.bars[i].monitor.scale;
-        let px = icons::native_icon_px(ICON, scale);
+        let px = icons::native_icon_px(self.bars[i].icon_dip(), scale);
         let large_px = LARGE_PX.max(icons::native_icon_px(ICON * 2.0, scale));
         let active = self.tasks.active();
         let groups = self.bar_groups(i);

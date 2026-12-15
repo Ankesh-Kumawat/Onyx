@@ -45,7 +45,7 @@ use crate::ui::painter::{Align, Painter, TextCache, TextStyle, draw_on};
 pub const CLASS: PCWSTR = w!("PixelPerchBar");
 
 /// The dock's corner radius (DIP).
-const DOCK_RADIUS: f32 = 14.0;
+const DOCK_RADIUS: f32 = 21.0;
 /// A notch dock's curved shoulders where it meets the screen edge (DIP).
 const SHOULDER: f32 = 10.0;
 
@@ -58,7 +58,7 @@ fn whole_px_dip(dip: f32, scale: f32) -> f32 {
     (dip * scale).round() / scale
 }
 /// The magnifier on the search button (DIP).
-const SEARCH_ICON: f32 = 19.0;
+const SEARCH_ICON: f32 = 17.0;
 /// The Windows logo on the Start button (DIP).
 const LOGO: f32 = 16.0;
 const LOGO_GAP: f32 = 1.5;
@@ -67,17 +67,18 @@ const LOGO_GAP: f32 = 1.5;
 const HIGHLIGHT: f32 = 28.0;
 const HIGHLIGHT_EDGE: f32 = 4.0;
 const HIGHLIGHT_APART: f32 = 4.0;
-const HIGHLIGHT_RADIUS: f32 = 7.0;
+const HIGHLIGHT_RADIUS: f32 = 1.0;
 /// The battery's and clock's highlight: this far inside their cell (DIP).
 const WIDE_INSET: f32 = 3.0;
-const HOVER_ALPHA: u8 = 0x1A;
+const HOVER_ALPHA: u8 = 0xBC;
 /// The glass's lit rim, on the side facing the middle of the screen.
-const RIM: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0x1A);
+const RIM: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0x22);
 const LINE_H: f32 = 16.0;
 const TEXT_SIZE: f32 = 12.0;
-/// The network's speed, always showing: two short lines.
+/// Download and upload rates share a line along horizontal docks.
 const SPEED_TEXT: f32 = 11.0;
 /// The widest the speed gets, "↓ 99.9M", at SPEED_TEXT.
+#[cfg(test)]
 const SPEED_TEXT_MAX: f32 = 40.0;
 /// Between the network icon and its speed.
 const SPEED_GAP: f32 = 5.0;
@@ -97,7 +98,7 @@ const PILL_THICK: f32 = 3.0;
 const PILL_RUNNING: f32 = 6.0;
 const PILL_ACTIVE: f32 = 16.0;
 /// Behind the app in front, and behind one asking for attention.
-const ACTIVE_ALPHA: u8 = 0x1E;
+const ACTIVE_ALPHA: u8 = 0x32;
 const FLASH_ALPHA: u8 = 0x60;
 /// An unread badge (DIP): its height, its text, and how far it hangs over
 /// the icon's corner.
@@ -281,8 +282,8 @@ pub struct Bar {
     pub hiding: Hiding,
     /// Sliding into its edge; the window becomes a strip when it ends.
     tucking: bool,
-    /// The pointer is pushing against its edge; `TIMER_EDGE` runs.
-    pub edge_touched: bool,
+    /// Latest pointer position along the dock, in DIP.
+    pub lens_target: f32,
     pub side: Side,
     /// Thickness and gap from the screen edge (DIP).
     thick: f32,
@@ -410,7 +411,7 @@ impl Bar {
     /// A dock on `side` of `mon`. It shows on its first draw.
     pub fn new(dev: &RenderDevice, mon: &MonitorInfo, cfg: &TaskbarCfg, side: Side) -> Result<Bar> {
         let (thick, gap) = (cfg.height_dip(), cfg.gap_dip());
-        let notch = cfg.shape == BarShape::Notch;
+        let notch = cfg.shape == BarShape::Notch && !cfg.split;
         let hang = notch.then(|| edge_of(side));
         let full = cfg.width == crate::config::BarWidth::Full;
         let reserve_gap = cfg.width == crate::config::BarWidth::Fit;
@@ -428,6 +429,9 @@ impl Bar {
             }
         };
         let mut visual = visual;
+        if let Err(e) = visual.soften_dock_glass(full) {
+            log::debug(&format!("taskbar glass adjustment failed: {e}"));
+        }
         visual.set_pace(cfg.speed.pace());
         // From here, Drop destroys the window.
         let mut bar = Bar {
@@ -449,10 +453,10 @@ impl Bar {
             clipped: None,
             hiding: Hiding::default(),
             tucking: false,
-            edge_touched: false,
+            lens_target: 0.0,
             side,
             thick,
-            icons: icon_scale(cfg.icon_scale(), thick),
+            icons: icon_scale(cfg.icon_scale() * 1.2, thick),
             gap,
             hang,
             full,
@@ -494,7 +498,11 @@ impl Bar {
     }
 
     fn radius_dip(&self) -> f32 {
-        flat(self.full, self.gap).1
+        if self.split && !self.full {
+            ((self.thick + rest_swell() + bump(&self.lens)) * 0.5).min(28.0)
+        } else {
+            flat(self.full, self.gap).1
+        }
     }
 
     fn radius_px(&self) -> f32 {
@@ -582,6 +590,18 @@ impl Bar {
     /// Where the pointer calls a tucked dock.
     pub fn strip(&self) -> RectI {
         hide::strip_rect(self.dock.unwrap_or(self.rect), self.monitor.rect, STRIP_PX, self.side)
+    }
+
+    /// The corridor from a floating dock to the physical screen edge.
+    pub fn approach(&self) -> RectI {
+        let r = self.rect;
+        let screen = self.monitor.rect;
+        match self.side {
+            Side::Bottom => RectI { bottom: screen.bottom, ..r },
+            Side::Top => RectI { top: screen.top, ..r },
+            Side::Left => RectI { left: screen.left, ..r },
+            Side::Right => RectI { right: screen.right, ..r },
+        }
     }
 
     /// From its place to just past its edge (px).
@@ -715,13 +735,13 @@ impl Bar {
             desktop: scene.desktop,
             split: self.split && !self.full,
         };
-        let swell = rest_swell() + bump(&self.lens);
+        let swell = rest_swell() + if self.full { 0.0 } else { bump(&self.lens) };
         let parts = layout_dock(self.thick + swell, span, vertical, contents, BUTTON_W * self.icons);
         let parts = if self.full { stretch(&parts, span, vertical) } else { parts };
         let dock = self.dock_for(parts.len, swell);
         let rest = self.dock_for(parts.len, rest_swell());
         self.rest = Some(rest);
-        let swollen = !self.lens.at_rest() || self.dock.is_some_and(|d| across(d, vertical) != across(rest, vertical));
+        let swollen = !self.full && (!self.lens.at_rest() || self.dock.is_some_and(|d| across(d, vertical) != across(rest, vertical)));
         let res = if swollen { self.swell_to(dock, parts.len) } else { self.spring_to(dock) };
         if let Err(e) = res {
             log::debug(&format!("taskbar resize failed: {e}"));
@@ -777,28 +797,24 @@ impl Bar {
             w: dock.width() as f32 / s - 2.0 * dx,
             h: dock.height() as f32 / s - 2.0 * dy,
         };
-        let look = Look { theme, side: self.side, lens: self.lens, hair: 1.0 / s, icons: self.icons, radius: self.radius_dip() };
+        let look = Look { theme, side: self.side, lens: self.lens, hair: 1.0 / s, icons: self.icons, radius: self.radius_dip(), full: self.full };
         let res = draw_on(self.visual.content_surface(), &dev.dwrite, text, theme, s, |p| paint(p, &self.parts, body, scene, &look));
         if let Err(e) = res {
             log::debug(&format!("taskbar draw failed: {e}"));
         }
     }
 
-    /// Glides the glass highlight to the part under the pointer (or fades it).
+    /// A short gliding line on the inner edge leaves the icon unobscured.
     pub fn show_hover(&mut self, part: Option<BarHit>, theme: &Theme) {
         self.hovered = part;
         let s = self.monitor.scale;
         let vertical = self.side.is_vertical();
-        // It glides straight to the size its icon is growing to.
-        let full = self.lens.on.then(|| self.thick + rest_swell() + BUMP);
+        // Magnified icons already indicate focus. Keep the translucent
+        // highlight for controls and for users who turn magnification off.
+        let part = part.filter(|h| !self.lens.on || !matches!(h, BarHit::Start | BarHit::Search | BarHit::Task(_)));
         let cell = part.and_then(|hv| self.hits.iter().find(|(_, h)| *h == hv)).map(|(r, hit)| {
-            let cell = match full {
-                Some(t) if vertical => RectF { x: 0.0, w: t, ..*r },
-                Some(t) => RectF { y: 0.0, h: t, ..*r },
-                None => *r,
-            };
+            let cell = *r;
             let app = matches!(hit, BarHit::Start | BarHit::Search | BarHit::Task(_));
-            let grows = app && full.is_some();
             let r = match hit {
                 BarHit::Battery if !vertical => wide_highlight(cell, self.side, HIGHLIGHT),
                 BarHit::Clock | BarHit::Lang => {
@@ -811,11 +827,15 @@ impl Bar {
                     wide_highlight(cell, self.side, two_line_across(self.thick, room))
                 }
                 BarHit::Battery | BarHit::Desktop => wide_highlight(cell, self.side, self.thick - 2.0 * WIDE_INSET),
-                _ => highlight_rect(cell, self.side, if grows { 1.0 + GROWTH } else { 1.0 } * if app { self.icons } else { 1.0 }),
+                _ => highlight_rect(cell, self.side, if app { self.icons } else { 1.0 }),
             };
-            RectF { x: r.x * s, y: r.y * s, w: r.w * s, h: r.h * s }
+            let extent = if vertical { r.h } else { r.w };
+            let length = (extent * 0.42).clamp(5.0, 16.0);
+            let centre = rim_point(cell, 3.5, if vertical { cell.h * 0.5 } else { cell.w * 0.5 }, self.side);
+            let (w, h) = if vertical { (2.0, length) } else { (length, 2.0) };
+            RectF { x: (centre.x - w * 0.5) * s, y: (centre.y - h * 0.5) * s, w: w * s, h: h * s }
         });
-        let c = Rgba(theme.text.0, theme.text.1, theme.text.2, HOVER_ALPHA);
+        let c = alpha(theme.accent, HOVER_ALPHA);
         if let Err(e) = self.visual.set_highlight(cell, HIGHLIGHT_RADIUS * s, c) {
             log::debug(&format!("taskbar hover failed: {e}"));
         }
@@ -836,6 +856,10 @@ impl Bar {
     /// How many apps have a button; the rest are under "more".
     pub fn shown_tasks(&self) -> usize {
         self.parts.tasks.len()
+    }
+
+    pub(super) fn icon_dip(&self) -> f32 {
+        ICON * self.icons
     }
 }
 
@@ -954,6 +978,7 @@ fn rim_point(body: RectF, depth: f32, along: f32, side: Side) -> Vector2 {
 
 /// How the dock is drawn; `hair` is one physical pixel (DIP).
 struct Look<'a> {
+    full: bool,
     theme: &'a Theme,
     side: Side,
     lens: Lens,
@@ -972,24 +997,52 @@ impl Look<'_> {
     }
 }
 
+fn alpha(c: Rgba, a: u8) -> Rgba {
+    Rgba(c.0, c.1, c.2, a)
+}
+
+/// Keep motion inside the available space, including on a thin side dock.
+fn lifted(mut r: RectF, side: Side, amount: f32) -> RectF {
+    match side {
+        Side::Bottom => r.y -= amount,
+        Side::Top => r.y += amount,
+        Side::Left => r.x += amount,
+        Side::Right => r.x -= amount,
+    }
+    r
+}
+
+impl Look<'_> {
+    fn motion(&self, cell: RectF, size: f32, bounce: f32) -> (RectF, f32) {
+        let zoom = self.zoom(cell);
+        let focus = ((zoom / self.icons - 1.0) / GROWTH).clamp(0.0, 1.0);
+        let across = if self.side.is_vertical() { cell.w } else { cell.h };
+        let room = ((across - size * zoom) * 0.5 - 1.5).max(0.0);
+        (lifted(cell, self.side, (focus * 4.5 + bounce).min(room)), zoom)
+    }
+}
+
 fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look: &Look) {
     let (theme, side, hair) = (look.theme, look.side, look.hair);
     // The glass catches the light on the side facing the middle of the
     // screen; the light follows the corners round and dies away there.
-    if parts.groups.is_empty() {
-        let (lit, dark) = (rim_point(body, 0.0, 0.0, side), rim_point(body, look.radius, 0.0, side));
-        p.fading_stroke(&rim_path(body, look.radius, hair / 2.0, side), hair, RIM, lit, dark);
-    } else {
-        for &g in &parts.groups {
-            let (lit, dark) = (rim_point(g, 0.0, 0.0, side), rim_point(g, look.radius, 0.0, side));
-            p.fading_stroke(&rim_path(g, look.radius, hair / 2.0, side), hair, RIM, lit, dark);
+    let split = !parts.groups.is_empty();
+    let surfaces = if split { &parts.groups[..] } else { std::slice::from_ref(&body) };
+    for &g in surfaces {
+        let radius = look.radius.min(g.w.min(g.h) * 0.5);
+        p.sheen(g, radius, RIM, if look.full { 6 } else { 14 });
+        if radius > hair {
+            let (lit, dark) = (rim_point(g, 0.0, 0.0, side), rim_point(g, radius, 0.0, side));
+            p.fading_stroke(&rim_path(g, radius, hair / 2.0, side), hair, RIM, lit, dark);
         }
     }
     if has_room(parts.start) {
-        windows_logo(p, parts.start, logo_colours(scene.start_logo, scene.accent), look.zoom(parts.start));
+        let (cell, zoom) = look.motion(parts.start, LOGO, 0.0);
+        windows_logo(p, cell, logo_colours(scene.start_logo, scene.accent), zoom);
     }
     if let Some(cell) = parts.search {
-        p.icon(GLYPH_SEARCH, cell, SEARCH_ICON * look.zoom(cell), theme.text);
+        let (cell, zoom) = look.motion(cell, SEARCH_ICON, 0.0);
+        p.icon(GLYPH_SEARCH, cell, SEARCH_ICON * zoom, theme.text);
     }
     for (cell, t) in parts.tasks.iter().zip(&scene.tasks) {
         task(p, *cell, t, scene.accent, look);
@@ -1004,11 +1057,11 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
     } else {
         RectF { x: d.x + d.w / 2.0, y: d.y + d.h * 0.3, w: 1.0, h: d.h * 0.4 }
     };
-    if d.w > 0.0 && d.h > 0.0 {
+    if !look.full && d.w > 0.0 && d.h > 0.0 {
         p.round_rect(line, 0.5, faint);
     }
     if let (Some(cell), Some(open)) = (parts.chevron, scene.chevron) {
-        p.icon(chevron_glyph(side, open), cell, CHEVRON, theme.text);
+        p.icon(chevron_glyph(side, open), cell, CHEVRON, if open { scene.accent } else { theme.text });
     }
     for (cell, bmp) in parts.tray.iter().zip(&scene.tray) {
         if let Some(bmp) = bmp {
@@ -1040,7 +1093,7 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
         battery(p, cell, level, theme, side.is_vertical());
     }
     if let (Some(cell), Some(now)) = (parts.clock, &scene.clock) {
-        clock(p, cell, theme, now);
+        clock(p, cell, theme, now, side.is_vertical());
     }
     if let Some(cell) = parts.desktop.filter(|_| scene.desktop_line) {
         p.round_rect(desktop_mark(cell, side), 1.0, faint);
@@ -1057,29 +1110,17 @@ fn desktop_mark(cell: RectF, side: Side) -> RectF {
     }
 }
 
-/// One app's button: its background when in front or flashing, its icon
-/// (or a plain app glyph), and the running pill.
+/// Active apps cast a small pool of light behind their icon. The indicator
+/// stays anchored as the icon lifts.
 fn task(p: &mut Painter, cell: RectF, t: &TaskCell, accent: Rgba, look: &Look) {
     let (theme, side) = (look.theme, look.side);
-    let back = if t.flashing {
-        Some(Rgba(accent.0, accent.1, accent.2, FLASH_ALPHA))
-    } else if t.active {
-        Some(Rgba(theme.text.0, theme.text.1, theme.text.2, ACTIVE_ALPHA))
-    } else {
-        None
-    };
-    let zoom = look.zoom(cell);
-    if let Some(c) = back {
-        p.round_rect(highlight_rect(cell, side, zoom), HIGHLIGHT_RADIUS * zoom, c);
-    }
-    let mut icon = centred(cell, ICON * zoom);
-    if t.bounce != 0.0 {
-        match side {
-            Side::Bottom => icon.y -= t.bounce,
-            Side::Top => icon.y += t.bounce,
-            Side::Left => icon.x += t.bounce,
-            Side::Right => icon.x -= t.bounce,
-        }
+    let (raised, zoom) = look.motion(cell, ICON, t.bounce);
+    let icon = centred(raised, ICON * zoom);
+    if t.active || t.flashing {
+        let radius = cell.w.min(cell.h) * 0.5;
+        let light = lifted(cell, side, -radius * 0.18);
+        let opacity = if t.flashing { FLASH_ALPHA } else { ACTIVE_ALPHA };
+        p.glow(light.x + light.w * 0.5, light.y + light.h * 0.5, radius * 0.82, alpha(accent, opacity));
     }
     match (&t.icon, &t.large) {
         (_, Some(large)) if zoom >= ZOOM_MIN => p.scaled_image(large, icon),
@@ -1093,9 +1134,13 @@ fn task(p: &mut Painter, cell: RectF, t: &TaskCell, accent: Rgba, look: &Look) {
         p.text(n, r, &st);
     }
     if t.running {
-        let c = if t.active { accent } else { theme.subtext };
         let pill = pill_rect(cell, side, t.active, zoom);
-        p.round_rect(pill, PILL_THICK / 2.0, c);
+        if t.active {
+            p.round_rect(pill.inset(-1.5), PILL_THICK, alpha(accent, 38));
+            p.round_rect(pill, PILL_THICK / 2.0, accent);
+        } else {
+            p.circle(pill.x + pill.w * 0.5, pill.y + pill.h * 0.5, 1.5, theme.subtext);
+        }
     }
 }
 
@@ -1211,11 +1256,6 @@ fn mic_look(m: Mic, accent: Rgba, theme: &Theme) -> (char, Rgba) {
 /// or the icon over the percentage on a narrow dock.
 fn battery(p: &mut Painter, cell: RectF, (pct, charging): (u8, bool), theme: &Theme, narrow: bool) {
     let (glyph, color) = (battery_glyph(pct, charging), battery_color(charging, theme));
-    if charging {
-        let glow = cell.inset(4.0);
-        p.round_rect(glow, 6.0, Rgba(color.0, color.1, color.2, 0x22));
-        p.round_rect_stroke(glow, 6.0, 0.8, Rgba(color.0, color.1, color.2, 0x48));
-    }
     let label = format!("{pct}%");
     let mid = cell.y + cell.h / 2.0;
     if narrow {
@@ -1223,15 +1263,15 @@ fn battery(p: &mut Painter, cell: RectF, (pct, charging): (u8, bool), theme: &Th
         p.icon(glyph, RectF { y: mid - LINE_H, h: LINE_H, ..cell }, BATTERY_ICON, color);
         p.text(&label, RectF { y: mid, h: LINE_H, ..cell }, &st);
     } else {
-        let st = TextStyle { size: TEXT_SIZE, color: theme.text, align: Align::Left, ..TextStyle::default() };
+        let st = TextStyle { size: TEXT_SIZE, weight: 600, color: theme.text, align: Align::Left, ..TextStyle::default() };
         let (icon, x) = battery_spots(cell, p.text_width(&label, &st));
-        p.icon(glyph, icon, BATTERY_ICON, color);
+        let level = if charging { color } else if pct <= 15 { MUTED } else { theme.accent };
+        p.icon(glyph, icon, BATTERY_ICON, level);
         p.text(&label, RectF { x, y: mid - LINE_H / 2.0, w: cell.x + cell.w - x, h: LINE_H }, &st);
     }
 }
 
-/// Time over date, centred in its cell.
-/// The language over its region, like the clock; just the language down a side.
+/// Keep the language and region on the same baseline.
 fn language(p: &mut Painter, cell: RectF, theme: &Theme, l: &super::lang::LangLabel, vertical: bool) {
     let st = TextStyle { size: TEXT_SIZE, color: theme.text, align: Align::Center, ..TextStyle::default() };
     let mid = cell.y + cell.h / 2.0;
@@ -1239,37 +1279,58 @@ fn language(p: &mut Painter, cell: RectF, theme: &Theme, l: &super::lang::LangLa
         p.text(&l.lang, RectF { y: mid - LINE_H / 2.0, h: LINE_H, ..cell }, &st);
         return;
     }
-    let sub = TextStyle { color: theme.subtext, ..st.clone() };
-    p.text(&l.lang, RectF { y: mid - LINE_H, h: LINE_H, ..cell }, &st);
-    p.text(&l.region, RectF { y: mid, h: LINE_H, ..cell }, &sub);
+    let label = format!("{} {}", l.lang, l.region);
+    let st = TextStyle { size: 11.0, ..st };
+    let shown = if p.text_width(&label, &st) <= cell.w - 4.0 { &label } else { &l.lang };
+    p.text(shown, cell, &st);
 }
 
 /// The network's speed down and up, beside its icon (under it down a side),
 /// or alone when the icon is off.
 fn net_speed(p: &mut Painter, cell: RectF, icon: Option<(char, Rgba)>, rates: (f64, f64), theme: &Theme, vertical: bool) {
     let (down, up) = super::net::speed_lines(rates);
-    let (spot, rest, align) = if vertical {
-        let top = if icon.is_some() { TRAY_W } else { 0.0 };
-        (RectF { h: TRAY_W, ..cell }, RectF { y: cell.y + top, h: cell.h - top, ..cell }, Align::Center)
-    } else {
-        // Icon and lines centred together, the arrows lined up.
-        let st = TextStyle { size: SPEED_TEXT, ..TextStyle::default() };
-        let text_w = p.text_width(&down, &st).max(p.text_width(&up, &st)).ceil();
+    if !vertical {
+        let st = TextStyle { size: SPEED_TEXT, color: theme.text, align: Align::Left, ..TextStyle::default() };
+        let first = p.text_width(&down, &st).ceil() + 7.0;
+        let text_w = first + p.text_width(&up, &st).ceil();
         let (spot, x) = speed_spots(cell, icon.is_some(), text_w);
-        (spot, RectF { x, w: text_w + 1.0, ..cell }, Align::Left)
-    };
+        if let Some((glyph, color)) = icon {
+            p.icon(glyph, spot, MIC_ICON, color);
+        }
+        p.text(&down, RectF { x, w: first, ..cell }, &st);
+        p.text(&up, RectF { x: x + first, w: text_w - first + 1.0, ..cell }, &TextStyle { color: theme.subtext, ..st });
+        return;
+    }
+    let top = if icon.is_some() { TRAY_W } else { 0.0 };
+    let spot = RectF { h: TRAY_W, ..cell };
+    let rest = RectF { y: cell.y + top, h: cell.h - top, ..cell };
     if let Some((glyph, color)) = icon {
         p.icon(glyph, spot, MIC_ICON, color);
     }
-    let st = TextStyle { size: SPEED_TEXT, color: theme.text, align, ..TextStyle::default() };
+    let st = TextStyle { size: SPEED_TEXT, color: theme.text, align: Align::Center, ..TextStyle::default() };
     let (mid, line) = (rest.y + rest.h / 2.0, SPEED_TEXT + 3.0);
     p.text(&down, RectF { y: mid - line, h: line, ..rest }, &st);
     p.text(&up, RectF { y: mid, h: line, ..rest }, &TextStyle { color: theme.subtext, ..st.clone() });
 }
 
-fn clock(p: &mut Painter, cell: RectF, theme: &Theme, (time, date): &(String, String)) {
-    let st = TextStyle { size: TEXT_SIZE, color: theme.text, align: Align::Center, ..TextStyle::default() };
-    let sub = TextStyle { color: theme.subtext, ..st.clone() };
+fn clock(p: &mut Painter, cell: RectF, theme: &Theme, (time, date): &(String, String), vertical: bool) {
+    let mut st = TextStyle { size: 14.0, weight: 600, color: theme.text, align: Align::Center, ..TextStyle::default() };
+    if p.text_width(time, &st) > cell.w - 4.0 {
+        st.size = TEXT_SIZE;
+    }
+    let sub = TextStyle { size: 10.5, weight: 400, color: theme.subtext, ..st.clone() };
+    if !vertical {
+        let w = p.text_width(time, &st).ceil() + 2.0;
+        let date_w = p.text_width(date, &sub).ceil() + 2.0;
+        if w + date_w + 7.0 <= cell.w {
+            let x = cell.x + (cell.w - w - date_w - 7.0) * 0.5;
+            p.text(time, RectF { x, w, ..cell }, &st);
+            p.text(date, RectF { x: x + w + 7.0, w: date_w, ..cell }, &sub);
+        } else {
+            p.text(time, cell, &st);
+        }
+        return;
+    }
     let mid = cell.y + cell.h / 2.0;
     p.text(time, RectF { y: mid - LINE_H, h: LINE_H, ..cell }, &st);
     p.text(date, RectF { y: mid, h: LINE_H, ..cell }, &sub);
@@ -1290,6 +1351,16 @@ mod tests {
         assert_eq!(net_look(Net::Wifi(Some(3)), &t).0, GLYPH_WIFI_3);
         assert_eq!(net_look(Net::Wired, &t), (GLYPH_WIRED, t.text));
         assert_eq!(net_look(Net::Offline, &t), (GLYPH_WIFI, t.subtext));
+    }
+
+    #[test]
+    fn icon_motion_lifts_away_from_each_edge() {
+        let r = RectF { x: 5.0, y: 6.0, w: 40.0, h: 40.0 };
+        assert_eq!(lifted(r, Side::Bottom, 4.0).y, 2.0);
+        assert_eq!(lifted(r, Side::Top, 4.0).y, 10.0);
+        assert_eq!(lifted(r, Side::Left, 4.0).x, 9.0);
+        assert_eq!(lifted(r, Side::Right, 4.0).x, 1.0);
+        assert_eq!(lifted(r, Side::Right, 0.0), r);
     }
 
     #[test]
@@ -1534,11 +1605,12 @@ mod tests {
             icon: Some(shot::app_icon(p, 40, glyph, c)),
             large: Some(shot::app_icon(p, 80, glyph, c)),
             badge: badge.map(Into::into),
+            bounce: 0.0,
             running,
             active,
             flashing: false,
         };
-        let contents = Contents { no_start: false, search: true, tasks: 8, tray: 0, chevron: true, mic: true, lang: true, net: true, sound: false, net_speed: true, quick: false, battery: true, clock: true, desktop: true };
+        let contents = Contents { no_start: false, search: true, tasks: 8, tray: 0, chevron: true, mic: true, lang: true, net: true, sound: false, net_speed: true, quick: false, battery: true, clock: true, desktop: true, split: false };
         let w = layout_dock(THICK, 1200.0, false, contents, BUTTON_W).len.ceil();
         let lens = lens(w);
         let thick = THICK + lens.swell();
@@ -1575,7 +1647,7 @@ mod tests {
                 desktop: true,
                 desktop_line: true,
             };
-            let look = Look { theme: &theme, side: Side::Bottom, lens, hair: 0.5, icons: 1.0, radius: DOCK_RADIUS };
+            let look = Look { theme: &theme, side: Side::Bottom, lens, hair: 0.5, icons: 1.0, radius: DOCK_RADIUS, full: false };
             paint(p, &parts, RectF { x: 0.0, y: h - thick, w, h: thick }, &scene, &look);
         });
     }

@@ -75,7 +75,7 @@ const BOTTOM_ROOM: f32 = 28.0;
 const WHEEL_STEP: f32 = 60.0;
 /// The sidebar's pages: where the first is, how far apart, how tall.
 const NAV_TOP: f32 = 84.0;
-const NAV_STEP: f32 = 41.0;
+const NAV_STEP: f32 = 37.0;
 const NAV_H: f32 = 36.0;
 /// From the window's side to a sidebar line.
 const NAV_X: f32 = 12.0;
@@ -849,8 +849,9 @@ impl View {
 
     fn draw_sidebar(&self, p: &mut Painter, h: f32, hits: &mut Vec<(RectF, Hit)>) {
         draw_brand(p);
+        let step = NAV_STEP.min((h - NAV_TOP - 4.0) / self.pages.len() as f32);
         for (i, page) in self.pages.iter().enumerate() {
-            let r = RectF { x: NAV_X, y: NAV_TOP + i as f32 * NAV_STEP, w: SIDEBAR_W - 2.0 * NAV_X, h: NAV_H };
+            let r = RectF { x: NAV_X, y: NAV_TOP + i as f32 * step, w: SIDEBAR_W - 2.0 * NAV_X, h: NAV_H.min(step - 1.0) };
             self.draw_nav(p, r, page, i == self.page);
             hits.push((r, Hit::Nav(i)));
         }

@@ -21,6 +21,17 @@ pub struct Lens {
 }
 
 impl Lens {
+    /// Approach the pointer across frames. Limit the trailing distance so
+    /// crossing several apps quickly doesn't light up the whole row.
+    pub fn follow(self, target: f32, pace: f32) -> Option<Lens> {
+        let mut next = self.step(pace).unwrap_or(self);
+        if self.on {
+            let lag = (self.at - target) * (-0.65 / pace.max(0.1)).exp();
+            next.at = if lag.abs() < 0.35 { target } else { target + lag.clamp(-28.0, 28.0) };
+        }
+        (next != self).then_some(next)
+    }
+
     /// How large the icon centred at `centre` is, buttons being `cell` long.
     pub fn scale(&self, centre: f32, cell: f32) -> f32 {
         let d = ((centre - self.at) / cell).abs() / REACH;
@@ -73,6 +84,18 @@ mod tests {
         assert!(near > next && next > 1.0);
         assert_eq!(l.scale(200.0, 36.0), 1.0);
         assert_eq!(Lens { strength: 0.0, ..l }.scale(100.0, 36.0), 1.0);
+    }
+
+    #[test]
+    fn pointer_motion_is_bounded_and_settles_without_a_permanent_timer() {
+        let mut l = Lens::full(0.0);
+        for _ in 0..32 {
+            let Some(next) = l.follow(400.0, 1.0) else { break };
+            assert!(next.at > l.at && next.at <= 400.0 && next.at >= 372.0);
+            l = next;
+        }
+        assert_eq!(l.at, 400.0);
+        assert!(l.follow(400.0, 1.0).is_none());
     }
 
     #[test]

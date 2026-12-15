@@ -1052,28 +1052,21 @@ impl Host {
         if b.hiding.place() != Place::Out {
             return;
         }
-        let next = match at {
-            Some(px) if self.cfg.zoom => lens::Lens { at: px as f32 / b.monitor.scale, on: true, ..b.lens },
-            _ => lens::Lens { on: false, ..b.lens },
-        };
-        if next == b.lens {
-            return;
-        }
-        let turned = next.on != b.lens.on;
-        b.lens = next;
-        if turned {
-            unsafe {
-                SetTimer(Some(b.hwnd), TIMER_LENS, lens::FRAME_MS, None);
-            }
-            // Come in over a gap between buttons, no part armed the leave
-            // message: without it the dock stayed swollen against the
-            // windows above it (#37) and kept a stale highlight.
-            if next.on {
+        let pace = self.cfg.speed.pace();
+        let running = b.lens.follow(b.lens_target, pace).is_some();
+        if let Some(px) = at.filter(|_| self.cfg.zoom) {
+            b.lens_target = px as f32 / b.monitor.scale;
+            if !b.lens.on {
+                b.lens.at = b.lens_target;
+                b.lens.on = true;
                 track_leave(b.hwnd, TME_LEAVE);
             }
-        } else if next.step(self.cfg.speed.pace()).is_none() {
-            // Still coming in, the timer paints it.
-            self.bars[i].repaint(&self.dev, &self.text, &self.theme);
+        } else {
+            b.lens.on = false;
+        }
+        // Repeated SetTimer calls reset the deadline on every mouse move.
+        if !running && b.lens.follow(b.lens_target, pace).is_some() {
+            unsafe { SetTimer(Some(b.hwnd), TIMER_LENS, lens::FRAME_MS, None); }
         }
     }
 
@@ -1103,10 +1096,16 @@ impl Host {
 
     fn on_lens_timer(&mut self, i: usize) {
         let out = self.bars[i].hiding.place() == Place::Out;
-        match self.bars[i].lens.step(self.cfg.speed.pace()).filter(|_| out) {
+        let bar = &self.bars[i];
+        match bar.lens.follow(bar.lens_target, self.cfg.speed.pace()).filter(|_| out) {
             Some(l) => {
+                let resizing = !bar.full && l.strength != bar.lens.strength;
                 self.bars[i].lens = l;
-                self.bars[i].draw_lens(&self.dev, &self.text, &self.theme);
+                if resizing {
+                    self.bars[i].draw_lens(&self.dev, &self.text, &self.theme);
+                } else {
+                    self.bars[i].repaint(&self.dev, &self.text, &self.theme);
+                }
             }
             None => unsafe {
                 let _ = KillTimer(Some(self.bars[i].hwnd), TIMER_LENS);
@@ -1267,7 +1266,6 @@ impl Host {
                 }
                 self.keep_space();
             }
-            WM_TIMER if wp.0 == tuck::TIMER_EDGE => self.on_edge_timer(i),
             WM_TIMER if wp.0 == tuck::TIMER_AWAY => self.on_away_timer(i),
             WM_MOUSEMOVE if self.bars[i].hiding.place() != Place::Out => self.on_edge_touch(i),
             // Clicks on the edge aren't clicks on the tucked dock's buttons.
@@ -1282,7 +1280,8 @@ impl Host {
                 // Whatever the pointer is over, its leaving is heard (a part
                 // also asks for the hover; this leaves that be).
                 track_leave(self.bars[i].hwnd, TME_LEAVE);
-                self.move_lens(i, Some(if self.side.is_vertical() { y } else { x }));
+                let over_icons = matches!(self.bars[i].hit(x, y), Some(BarHit::Start | BarHit::Search | BarHit::Task(_)));
+                self.move_lens(i, over_icons.then_some(if self.side.is_vertical() { y } else { x }));
                 if wp.0 & MK_LBUTTON.0 as usize == 0 {
                     self.press = None;
                 } else if self.on_drag(i, x, y) {
@@ -1304,6 +1303,7 @@ impl Host {
                 match self.bars[i].hit(x, y) {
                     Some(BarHit::Tray(k)) => self.click_tray(k, msg),
                     Some(BarHit::Chevron) => self.toggle_overflow(i),
+                    Some(BarHit::Start) => click(BarHit::Start, &self.tx, self.cfg.battery, self.quick_was_open),
                     Some(h @ BarHit::Task(g)) => {
                         let anchor = self.bars[i].part_on_screen(h);
                         self.click_task(i, g, anchor);

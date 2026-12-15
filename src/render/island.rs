@@ -38,6 +38,7 @@ const SPRING_DAMPING: f32 = 0.78;
 const SPRING_PERIOD_100NS: i64 = 820_000; // 82 ms
 
 struct SplitCap {
+    bounds: Option<(Vector2, Vector2)>,
     root: ContainerVisual,
     geo: CompositionRoundedRectangleGeometry,
     backdrop: SpriteVisual,
@@ -61,7 +62,7 @@ impl SplitCap {
         kids.InsertAtTop(&tint)?;
         let glass = super::glass::Glass::attach(c, &root, Some(&geo))
             .inspect_err(|e| crate::log::debug(&format!("split glass lighting unavailable: {e}"))).ok();
-        Ok(Self { root, geo, backdrop, tint, glass })
+        Ok(Self { bounds: None, root, geo, backdrop, tint, glass })
     }
 }
 
@@ -123,7 +124,7 @@ const POP_OUT_MS: i64 = 120;
 /// The shortest an animation can be.
 const AT_ONCE: TimeSpan = TimeSpan { duration: 10_000 };
 /// A sliding dock's fade.
-const SLIDE_FADE_MS: i64 = 200;
+const SLIDE_FADE_MS: i64 = 135;
 
 /// Puts a property somewhere at once. Setting it plainly is ignored while a
 /// spring still moves it, even after `StopAnimation`: it stays wherever the
@@ -364,6 +365,20 @@ impl IslandVisual {
         Ok(())
     }
 
+    /// Long edges amplify the specular outline. Keep it faint on a floating
+    /// dock and nearly invisible on a bar that touches the screen edges.
+    pub fn soften_dock_glass(&self, full: bool) -> Result<()> {
+        if let Some(glass) = &self.glass {
+            glass.set_intensity(if full { 0.18 } else { 0.48 })?;
+        }
+        for cap in &self.split_caps {
+            if let Some(glass) = &cap.glass {
+                glass.set_intensity(0.48)?;
+            }
+        }
+        Ok(())
+    }
+
     /// Shows independent glass capsules inside the island (for Split Dock) or
     /// restores the single unified glass capsule when `rects_px` is empty.
     pub fn set_split_capsules(&mut self, rects_px: &[(Vector2, Vector2)], radius: f32) -> Result<()> {
@@ -375,9 +390,11 @@ impl IslandVisual {
             glass.enable(self.lit && !on)?;
         }
         self.split_layer.SetIsVisible(on)?;
-        let r = Vector2 { x: radius, y: radius };
-        for (i, cap) in self.split_caps.iter().enumerate() {
-            if let Some(&(off, size)) = rects_px.get(i) {
+        for (i, cap) in self.split_caps.iter_mut().enumerate() {
+            cap.bounds = rects_px.get(i).copied();
+            if let Some((off, size)) = cap.bounds {
+                let corner = radius.min(size.x.min(size.y) * 0.5);
+                let r = Vector2 { x: corner, y: corner };
                 cap.root.SetIsVisible(true)?;
                 cap.root.SetOffset(Vector3 { x: off.x, y: off.y, z: 0.0 })?;
                 cap.root.SetSize(size)?;
@@ -392,9 +409,15 @@ impl IslandVisual {
 
     pub fn reflect(&mut self, cursor: Option<(f32, f32)>) {
         if self.split_on {
+            let whole = self.shape_size;
             for cap in &mut self.split_caps {
-                if let Some(glass) = &mut cap.glass {
-                    let _ = glass.follow(&self.dev_compositor, cursor, self.pace);
+                if let (Some(glass), Some((off, size))) = (&mut cap.glass, cap.bounds) {
+                    let local = cursor.and_then(|(x, y)| {
+                        let u = (x * whole.x - off.x) / size.x.max(1.0);
+                        let v = (y * whole.y - off.y) / size.y.max(1.0);
+                        ((0.0..=1.0).contains(&u) && (0.0..=1.0).contains(&v)).then_some((u, v))
+                    });
+                    let _ = glass.follow(&self.dev_compositor, local, self.pace);
                 }
             }
         } else if let Some(glass) = &mut self.glass
@@ -506,7 +529,12 @@ impl IslandVisual {
         let c = &self.dev_compositor;
         let to = Vector3 { x: by.x, y: by.y, z: 0.0 };
         let batch = c.CreateScopedBatch(CompositionBatchTypes::Animation)?;
-        self.root.StartAnimation(&HSTRING::from("Offset"), &spring3(c, self.pace, to)?)?;
+        // Dock travel is nearly critically damped. Re-targeting the running
+        // composition animation preserves the current offset on reversal.
+        let travel = spring3(c, self.pace, to)?;
+        travel.SetDampingRatio(0.99)?;
+        travel.SetPeriod(TimeSpan { duration: (3_550_000.0 * self.pace) as i64 })?;
+        self.root.StartAnimation(&HSTRING::from("Offset"), &travel)?;
         self.root.StartAnimation(&HSTRING::from("Opacity"), &fade(c, self.pace, opacity, SLIDE_FADE_MS)?)?;
         batch.End()?;
         if notify {

@@ -42,13 +42,12 @@ const PIC_W: f32 = 200.0;
 const PIC_H: f32 = 112.0;
 const GAP: f32 = 2.0;
 const DOCK_GAP: f32 = 8.0;
-const RADIUS: f32 = 12.0;
+const RADIUS: f32 = 16.0;
 const CARD_RADIUS: f32 = 8.0;
 const CLOSE: f32 = 24.0;
 const CLOSE_GLYPH: char = '\u{E8BB}';
 const APP_GLYPH: char = '\u{ECAA}';
 const TITLE: f32 = 12.0;
-const HOVER_ALPHA: u8 = 0x24;
 
 const CARD_W: f32 = PIC_W + 2.0 * CARD_PAD;
 const CARD_H: f32 = TITLE_H + PIC_H + CARD_PAD;
@@ -220,6 +219,7 @@ impl Peek {
             let mut visual = IslandVisual::beneath(dev, hwnd)?;
             visual.set_pace(super::pace());
             visual.set_theme(theme)?;
+            visual.soften_dock_glass(false)?;
             visual.resize_content(dev, w as f32, h as f32)?;
             visual.set_shape(Vector2 { x: w as f32, y: h as f32 }, Vector2 { x: 0.0, y: 0.0 }, RADIUS * s, None, 0.0, false)?;
             if of.pops {
@@ -297,17 +297,23 @@ impl Peek {
         hit(&self.cards, x as f32 / self.scale, y as f32 / self.scale)
     }
 
-    /// Lights up the card, or its close button, under the pointer.
+    /// Underline the preview without covering the thumbnail or its caption.
     pub fn show_hover(&mut self, theme: &Theme) {
         let r = match self.hover {
-            Some(PeekHit::Open(i)) => self.cards.get(i).map(|c| c.rect),
+            Some(PeekHit::Open(i)) => self.cards.get(i).map(|c| RectF {
+                x: c.rect.x + c.rect.w * 0.5 - 12.0, y: c.rect.y + c.rect.h - 4.0, w: 24.0, h: 2.0,
+            }),
             Some(PeekHit::Close(i)) => self.cards.get(i).map(|c| c.close),
             None => None,
         };
         let s = self.scale;
         let px = r.map(|r| RectF { x: r.x * s, y: r.y * s, w: r.w * s, h: r.h * s });
-        let c = Rgba(theme.text.0, theme.text.1, theme.text.2, HOVER_ALPHA);
-        if let Err(e) = self.visual.set_highlight(px, CARD_RADIUS * s, c) {
+        let (c, radius) = if matches!(self.hover, Some(PeekHit::Close(_))) {
+            (Rgba(220, 54, 65, 200), CARD_RADIUS)
+        } else {
+            (theme.accent, 1.0)
+        };
+        if let Err(e) = self.visual.set_highlight(px, radius * s, c) {
             log::debug(&format!("taskbar preview hover failed: {e}"));
         }
     }

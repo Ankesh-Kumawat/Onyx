@@ -245,10 +245,8 @@ pub fn pages() -> Vec<Page> {
             subtitle: k!("What drops down from the island"),
             colour: Rgba(0x7C, 0x5C, 0xF5, 0xFF),
             rows: vec![
-                row(k!("Volume"), "", toggle("popups", "volume", |c| c.popups.volume)),
                 row(k!("Microphone mute"), "", toggle("popups", "mic", |c| c.popups.mic)),
                 row(k!("Caps Lock"), "", toggle("popups", "caps_lock", |c| c.popups.caps_lock)),
-                row(k!("Brightness"), "", toggle("popups", "brightness", |c| c.popups.brightness)),
                 row(k!("Bluetooth devices"), "", toggle("popups", "bluetooth", |c| c.popups.bluetooth)),
                 row(k!("Notifications"), k!("New notifications drop down from the island"), toggle("popups", "notifications", |c| c.popups.notifications)),
             ],
@@ -617,7 +615,7 @@ mod tests {
             .collect();
         assert_eq!(
             keys,
-            ["enabled", "shape", "width", "edge", "autohide", "hide", "under", "monitors", "apps", "badges", "start_logo", "start", "search", "mic", "network", "net_speed", "sound", "language", "battery", "quick", "clock", "wheel_volume", "desktop", "desktop_line", "zoom", "speed", "height", "icons", "gap"]
+            ["enabled", "shape", "split", "width", "edge", "autohide", "hide", "under", "monitors", "apps", "badges", "start_logo", "start", "search", "mic", "network", "net_speed", "sound", "language", "battery", "quick", "clock", "wheel_volume", "desktop", "desktop_line", "zoom", "bounce", "speed", "height", "icons", "gap"]
         );
     }
 

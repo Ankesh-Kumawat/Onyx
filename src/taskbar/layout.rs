@@ -11,7 +11,7 @@ use crate::layout::RectF;
 /// Space before the first cell and after the last.
 pub const DOCK_PAD: f32 = 6.0;
 /// Space between the three floating sections in Split Dock mode.
-pub const SPLIT_GAP: f32 = 10.0;
+pub const SPLIT_GAP: f32 = 6.0;
 pub const BUTTON_W: f32 = 36.0;
 /// The slot holding the thin line between the apps and the rest.
 pub const DIVIDER: f32 = 13.0;
@@ -20,18 +20,18 @@ pub const TRAY_W: f32 = 30.0;
 /// Battery icon and percentage, side by side (stacked on a vertical dock).
 pub const BATTERY_LEN: f32 = 62.0;
 pub const BATTERY_LEN_V: f32 = 40.0;
-/// Time over date (the short two-line clock on a vertical dock).
-pub const CLOCK_LEN: f32 = 74.0;
+/// Time beside date, stacked only on a vertical dock.
+pub const CLOCK_LEN: f32 = 144.0;
 pub const CLOCK_LEN_V: f32 = 40.0;
-/// The keyboard language: three letters over two (one line down a side).
-pub const LANG_LEN: f32 = 48.0;
+/// The keyboard language and optional region.
+pub const LANG_LEN: f32 = 54.0;
 pub const LANG_LEN_V: f32 = 36.0;
 /// The network's speed beside its icon (under it down a side), when it
 /// always shows.
-pub const SPEED_LEN: f32 = 46.0;
+pub const SPEED_LEN: f32 = 88.0;
 pub const SPEED_LEN_V: f32 = 34.0;
 /// The speed on its own, with the network icon turned off.
-pub const SPEED_ALONE_LEN: f32 = 52.0;
+pub const SPEED_ALONE_LEN: f32 = 98.0;
 /// The strip that shows the desktop, at the very end.
 pub const DESKTOP_W: f32 = 16.0;
 
@@ -136,7 +136,7 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
     };
 
     // When the apps don't fit, keep a slot for "more".
-    let (shown, more) = if fixed + button * tasks as f32 <= max_len {
+    let (shown, more) = if tasks == 0 || fixed + button * tasks as f32 <= max_len {
         (tasks, false)
     } else {
         ((((max_len - fixed - button) / button).floor().max(0.0) as usize).min(tasks), true)
@@ -155,12 +155,14 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
     if split && has_head {
         let end = at + DOCK_PAD;
         groups.push(cell(head_start, end - head_start));
-        at = end + SPLIT_GAP + DOCK_PAD;
+        if tasks > 0 || has_tail {
+            at = end + SPLIT_GAP + DOCK_PAD;
+        }
     }
     let apps_start = at - DOCK_PAD;
     let task_cells = (0..shown).map(|_| take(&mut at, button)).collect();
     let more = more.then(|| take(&mut at, button));
-    if split {
+    if split && tasks > 0 {
         let end = at + DOCK_PAD;
         groups.push(cell(apps_start, end - apps_start));
         if has_tail {
@@ -189,21 +191,19 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
     DockParts { len, start, search, tasks: task_cells, more, divider, chevron, tray: tray_cells, mic, lang, net, sound, quick, battery, clock, desktop, groups }
 }
 
-/// The same dock stretched to `span` (DIP): Start and the apps
-/// centred on it, and from the divider on at its far end, as Windows'
-/// taskbar has them. Apps that can't be centred stop before the divider.
+/// Centre Start, Search and apps as one run. Stop at the status area
+/// when there is too little space to centre the whole run.
 pub fn stretch(parts: &DockParts, span: f32, vertical: bool) -> DockParts {
     let room = span - parts.len;
     if room <= 0.0 {
         return parts.clone();
     }
     let along = |r: &RectF| if vertical { (r.y, r.h) } else { (r.x, r.w) };
-    let last = parts.more.or(parts.tasks.last().copied()).unwrap_or(parts.start);
-    let (from, _) = along(&parts.start);
+    let last = parts.more.or(parts.tasks.last().copied()).or(parts.search).unwrap_or(parts.start);
     let (at, len) = along(&last);
-    let head = ((span - from - (at + len)) / 2.0).clamp(0.0, room);
+    let offset = ((span - along(&parts.start).0 - (at + len)) / 2.0).clamp(0.0, room);
     let shift = |by: f32| move |r: RectF| if vertical { RectF { y: r.y + by, ..r } } else { RectF { x: r.x + by, ..r } };
-    let (h, t) = (shift(head), shift(room));
+    let (h, t) = (shift(offset), shift(room));
     DockParts {
         len: span,
         start: h(parts.start),
@@ -260,8 +260,25 @@ mod tests {
     const ENDS: Contents = Contents { no_start: false, search: false, tasks: 0, tray: 0, chevron: false, mic: false, lang: false, net: false, sound: false, net_speed: false, quick: false, battery: true, clock: true, desktop: false, split: false };
 
     #[test]
+    fn split_dock_skips_empty_apps_and_spaces_each_visible_section_once() {
+        for vertical in [false, true] {
+            for tasks in [0, 3] {
+                let parts = layout_dock(48.0, 1400.0, vertical, Contents { split: true, tasks, ..ENDS }, BUTTON_W);
+                assert_eq!(parts.groups.len(), if tasks == 0 { 2 } else { 3 });
+                for pair in parts.groups.windows(2) {
+                    let [a, b] = [pair[0], pair[1]];
+                    let gap = if vertical { b.y - a.y - a.h } else { b.x - a.x - a.w };
+                    assert_eq!(gap, SPLIT_GAP);
+                }
+                let last = parts.groups.last().unwrap();
+                assert_eq!(parts.len, if vertical { last.y + last.h } else { last.x + last.w });
+            }
+        }
+    }
+
+    #[test]
     fn the_show_desktop_strip_ends_the_dock() {
-        let all = Contents { no_start: false, search: false, tasks: 3, tray: 1, chevron: true, mic: true, lang: false, net: false, sound: false, net_speed: false, quick: false, battery: true, clock: true, desktop: false };
+        let all = Contents { no_start: false, search: false, tasks: 3, tray: 1, chevron: true, mic: true, lang: false, net: false, sound: false, net_speed: false, quick: false, battery: true, clock: true, desktop: false, split: false };
         let without = layout_dock(48.0, 1536.0, false, all, BUTTON_W);
         let with = layout_dock(48.0, 1536.0, false, Contents { desktop: true, ..all }, BUTTON_W);
         let d = with.desktop.expect("the strip");
@@ -278,7 +295,7 @@ mod tests {
 
     #[test]
     fn the_keyboard_language_sits_between_the_microphone_and_the_battery() {
-        let all = Contents { no_start: false, search: false, tasks: 3, tray: 1, chevron: true, mic: true, lang: false, net: false, sound: false, net_speed: false, quick: false, battery: true, clock: true, desktop: false };
+        let all = Contents { no_start: false, search: false, tasks: 3, tray: 1, chevron: true, mic: true, lang: false, net: false, sound: false, net_speed: false, quick: false, battery: true, clock: true, desktop: false, split: false };
         let without = layout_dock(48.0, 1536.0, false, all, BUTTON_W);
         let with = layout_dock(48.0, 1536.0, false, Contents { lang: true, ..all }, BUTTON_W);
         let l = with.lang.expect("the language");
@@ -293,14 +310,22 @@ mod tests {
 
     #[test]
     fn a_full_width_dock_keeps_its_apps_centred_and_the_rest_at_the_end() {
-        let all = Contents { no_start: false, search: false, tasks: 3, tray: 1, chevron: true, mic: true, lang: true, net: false, sound: false, net_speed: false, quick: false, battery: true, clock: true, desktop: true };
+        let all = Contents { no_start: false, search: false, tasks: 3, tray: 1, chevron: true, mic: true, lang: true, net: false, sound: false, net_speed: false, quick: false, battery: true, clock: true, desktop: true, split: false };
         let fit = layout_dock(48.0, 1536.0, false, all, BUTTON_W);
         let full = stretch(&fit, 1536.0, false);
         assert_eq!(full.len, 1536.0);
-        // Start and the apps, centred on the dock.
         let (head_start, head_end) = (full.start.x, full.tasks[2].x + full.tasks[2].w);
         assert!(((head_start + head_end) / 2.0 - 768.0).abs() < 0.01);
-        assert_eq!(full.tasks[0].x - full.start.x, fit.tasks[0].x - fit.start.x);
+        assert_eq!(full.tasks[0].x, full.start.x + full.start.w);
+        let launcher = layout_dock(48.0, 1536.0, false, Contents { search: true, ..all }, BUTTON_W);
+        let wide = stretch(&launcher, 1536.0, false);
+        let search = wide.search.unwrap();
+        assert_eq!(search.x, wide.start.x + wide.start.w);
+        assert_eq!(wide.tasks[0].x, search.x + search.w);
+        let only = Contents { no_start: true, search: true, ..Contents::default() };
+        let vertical = stretch(&layout_dock(48.0, 900.0, true, only, BUTTON_W), 900.0, true);
+        let search = vertical.search.unwrap();
+        assert_eq!(search.y + search.h / 2.0, 450.0);
         // The tray and the rest, at the end, as they were laid out.
         let end = full.desktop.unwrap();
         assert_eq!(end.x + end.w, 1536.0 - DOCK_PAD);
@@ -368,9 +393,9 @@ mod tests {
 
     #[test]
     fn dock_is_as_long_as_its_contents() {
-        let all = Contents { no_start: false, search: false, tasks: 3, tray: 1, chevron: true, mic: true, lang: false, net: false, sound: false, net_speed: false, quick: false, battery: true, clock: true, desktop: false };
+        let all = Contents { no_start: false, search: false, tasks: 3, tray: 1, chevron: true, mic: true, lang: false, net: false, sound: false, net_speed: false, quick: false, battery: true, clock: true, desktop: false, split: false };
         let p = layout_dock(48.0, 1536.0, false, all, BUTTON_W);
-        assert_eq!(p.len, 391.0);
+        assert_eq!(p.len, 317.0 + CLOCK_LEN);
         assert_eq!((p.start.x, p.tasks[2].x, p.divider.x, p.clock.map(|c| c.x)), (6.0, 114.0, 150.0, Some(311.0)));
         // The microphone sits between the tray icons and the battery.
         assert_eq!(p.mic.map(|m| (m.x, m.w)), Some((219.0, TRAY_W)));
@@ -378,7 +403,7 @@ mod tests {
         let p = layout_dock(48.0, 1536.0, false, Contents { clock: false, ..all }, BUTTON_W);
         assert_eq!((p.len, p.clock), (317.0, None));
         let p = layout_dock(48.0, 1536.0, false, Contents { mic: false, ..all }, BUTTON_W);
-        assert_eq!((p.len, p.mic), (361.0, None));
+        assert_eq!((p.len, p.mic), (317.0 + CLOCK_LEN - TRAY_W, None));
     }
 
     #[test]

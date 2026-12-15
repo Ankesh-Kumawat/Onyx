@@ -110,6 +110,11 @@ impl Glass {
         Ok(Self { layer, light, glints, last: focus(None), enabled: false, motion: true })
     }
 
+    /// Only the reflected light changes. The backdrop and text stay intact.
+    pub(super) fn set_intensity(&self, intensity: f32) -> Result<()> {
+        self.layer.SetOpacity(intensity)
+    }
+
     pub fn enable(&mut self, enabled: bool) -> Result<()> {
         if enabled != self.enabled {
             self.layer.SetIsVisible(enabled)?;

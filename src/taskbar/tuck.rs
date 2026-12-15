@@ -19,14 +19,10 @@ use crate::config::BarWidth;
 use crate::layout::RectI;
 use crate::{log, monitors};
 
-/// The pointer has rested against a tucked dock's edge.
-pub(super) const TIMER_EDGE: usize = 3;
 /// Looks whether the pointer has left a dock that is out over a window.
 pub(super) const TIMER_AWAY: usize = 4;
-/// How long the pointer must push before the dock comes (a pointer only
-/// passing along the edge doesn't call it).
-const EDGE_MS: u32 = 120;
-const AWAY_MS: u32 = 250;
+// Two consecutive away samples give the pointer time to cross the gap.
+const AWAY_MS: u32 = 360;
 
 /// The desktop (there are small helper windows of its class too).
 fn is_whole_desktop(hwnd: HWND) -> bool {
@@ -194,7 +190,7 @@ impl Host {
     fn in_use(&self, i: usize) -> bool {
         let b = &self.bars[i];
         let out = b.hiding.place() == Place::Out;
-        (out && pointer_in(b.rect))
+        (out && pointer_in(b.approach()))
             || (b.hiding.watching() && pointer_in(b.strip()))
             || self.flyout.as_ref().is_some_and(|f| f.bar == i)
             || self.peek.as_ref().is_some_and(|p| p.bar == i)
@@ -235,23 +231,10 @@ impl Host {
         }
     }
 
-    /// The pointer touched the window of a tucked dock. The time runs from
-    /// the first touch: a hand is never quite still, and starting again with
-    /// every move would keep the dock away for as long as it pushes.
+    /// Reveal on the first edge message, including a reversal mid-slide.
     pub(super) fn on_edge_touch(&mut self, i: usize) {
-        let b = &mut self.bars[i];
-        if !b.edge_touched && b.hiding.place() == Place::Tucked && pointer_in(b.strip()) {
-            b.edge_touched = unsafe { SetTimer(Some(b.hwnd), TIMER_EDGE, EDGE_MS, None) } != 0;
-        }
-    }
-
-    /// Still pushing after a moment: the dock comes.
-    pub(super) fn on_edge_timer(&mut self, i: usize) {
-        unsafe {
-            let _ = KillTimer(Some(self.bars[i].hwnd), TIMER_EDGE);
-        }
-        self.bars[i].edge_touched = false;
-        if pointer_in(self.bars[i].strip()) {
+        let bar = &self.bars[i];
+        if bar.hiding.place() == Place::Tucked && pointer_in(bar.strip()) {
             self.call_out(i);
         }
     }

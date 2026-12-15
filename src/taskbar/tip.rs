@@ -29,9 +29,9 @@ pub const CLASS: PCWSTR = w!("PixelPerchTip");
 
 /// Sizes (DIP): corner radius, padding, line height, the widest a tip
 /// grows, and its gap from the dock.
-const RADIUS: f32 = 6.0;
-const PAD_X: f32 = 10.0;
-const PAD_Y: f32 = 5.0;
+const RADIUS: f32 = 12.0;
+const PAD_X: f32 = 12.0;
+const PAD_Y: f32 = 3.0;
 const LINE_H: f32 = 18.0;
 const TEXT: f32 = 12.0;
 const MAX_W: f32 = 360.0;
@@ -149,6 +149,7 @@ impl TipWindow {
             let mut visual = IslandVisual::new(dev, hwnd)?;
             visual.set_pace(super::pace());
             visual.set_theme(theme)?;
+            visual.soften_dock_glass(false)?;
             visual.resize_content(dev, max_w as f32, h as f32)?;
             // Drawn first at the widest; the glass then fits the text.
             let widest = draw_lines(dev, cache, theme, &visual, s, lines)?;

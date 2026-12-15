@@ -284,6 +284,9 @@ fn builtin_themes() -> [(&'static str, Theme); 11] {
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct PopupsCfg {
+    /// Read the old preview setting so existing config files still load.
+    #[serde(rename = "volume_edge")]
+    legacy_volume_edge: Option<String>,
     pub volume: bool,
     pub mic: bool,
     pub caps_lock: bool,
@@ -295,7 +298,7 @@ pub struct PopupsCfg {
 
 impl Default for PopupsCfg {
     fn default() -> Self {
-        Self { volume: true, mic: true, caps_lock: true, brightness: true, bluetooth: true, notifications: true, duration_ms: 1500 }
+        Self { legacy_volume_edge: None, volume: true, mic: true, caps_lock: true, brightness: true, bluetooth: true, notifications: true, duration_ms: 1500 }
     }
 }
 
@@ -652,11 +655,11 @@ impl TaskbarCfg {
         self.icons.clamp(100.0, 150.0) / 100.0
     }
 
-    /// The space between the dock and its edge: none for a notch.
+    /// Split groups float even when the joined dock uses the notch shape.
     pub fn gap_dip(&self) -> f32 {
         match self.shape {
-            BarShape::Notch => 0.0,
-            BarShape::Island => self.gap.clamp(0.0, 24.0),
+            BarShape::Notch if !self.split => 0.0,
+            _ => self.gap.clamp(0.0, 24.0),
         }
     }
 }
