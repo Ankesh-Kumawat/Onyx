@@ -705,3 +705,17 @@ Start on the dock	독에 시작 단추
 Off: the Windows key still opens Start	끄기: Windows 키로 계속 시작을 열 수 있습니다
 Todo	할 일
 {} done	완료 {}개
+Start menu	시작 메뉴
+Pinned apps, recent launches and shortcuts	고정된 앱, 최근 실행 및 바로 가기
+PixelPerch Start	PixelPerch 시작
+Windows key	Windows 키
+Open PixelPerch Start with the Windows key	Windows 키로 PixelPerch 시작 열기
+Open All apps first	모든 앱 먼저 표시
+Apps launched here this session	이번 세션에 여기서 실행한 앱
+Quick links	빠른 링크
+Menu width	메뉴 너비
+Menu height	메뉴 높이
+Columns	열 수
+File Explorer	파일 탐색기
+Downloads	다운로드
+Pinned apps	고정된 앱

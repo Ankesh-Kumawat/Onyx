@@ -705,3 +705,17 @@ Start on the dock	Démarrer sur le dock
 Off: the Windows key still opens Start	Désactivé : la touche Windows ouvre toujours Démarrer
 Todo	Tâches
 {} done	{} terminées
+Start menu	Menu Démarrer
+Pinned apps, recent launches and shortcuts	Applications épinglées, lancements récents et raccourcis
+PixelPerch Start	Démarrer de PixelPerch
+Windows key	Touche Windows
+Open PixelPerch Start with the Windows key	Ouvrir Démarrer de PixelPerch avec la touche Windows
+Open All apps first	Afficher toutes les applications en premier
+Apps launched here this session	Applications lancées ici pendant cette session
+Quick links	Liens rapides
+Menu width	Largeur du menu
+Menu height	Hauteur du menu
+Columns	Colonnes
+File Explorer	Explorateur de fichiers
+Downloads	Téléchargements
+Pinned apps	Applications épinglées

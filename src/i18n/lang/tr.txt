@@ -705,3 +705,17 @@ Start on the dock	Dock'ta Başlat
 Off: the Windows key still opens Start	Kapalı: Windows tuşu Başlat'ı yine açar
 Todo	Yapılacaklar
 {} done	{} tamamlandı
+Start menu	Başlat menüsü
+Pinned apps, recent launches and shortcuts	Sabitlenenler, son açılanlar ve kısayollar
+PixelPerch Start	PixelPerch Başlat
+Windows key	Windows tuşu
+Open PixelPerch Start with the Windows key	Windows tuşuyla PixelPerch Başlat'ı aç
+Open All apps first	Önce tüm uygulamaları aç
+Apps launched here this session	Bu oturumda buradan açılan uygulamalar
+Quick links	Hızlı bağlantılar
+Menu width	Menü genişliği
+Menu height	Menü yüksekliği
+Columns	Sütunlar
+File Explorer	Dosya Gezgini
+Downloads	İndirilenler
+Pinned apps	Sabitlenen uygulamalar

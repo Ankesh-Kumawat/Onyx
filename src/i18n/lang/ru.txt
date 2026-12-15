@@ -705,3 +705,17 @@ Start on the dock	«Пуск» на доке
 Off: the Windows key still opens Start	Выкл.: клавиша Windows по-прежнему открывает «Пуск»
 Todo	Задачи
 {} done	Выполнено: {}
+Start menu	Меню «Пуск»
+Pinned apps, recent launches and shortcuts	Закреплённые приложения, недавние запуски и ярлыки
+PixelPerch Start	Пуск PixelPerch
+Windows key	Клавиша Windows
+Open PixelPerch Start with the Windows key	Открывать Пуск PixelPerch клавишей Windows
+Open All apps first	Сначала показывать все приложения
+Apps launched here this session	Приложения, запущенные отсюда в этом сеансе
+Quick links	Быстрые ссылки
+Menu width	Ширина меню
+Menu height	Высота меню
+Columns	Столбцы
+File Explorer	Проводник
+Downloads	Загрузки
+Pinned apps	Закреплённые приложения

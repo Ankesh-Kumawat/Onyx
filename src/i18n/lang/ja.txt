@@ -705,3 +705,17 @@ Start on the dock	ドックにスタート
 Off: the Windows key still opens Start	オフ: Windows キーでスタートは引き続き開きます
 Todo	ToDo
 {} done	完了 {} 件
+Start menu	スタート メニュー
+Pinned apps, recent launches and shortcuts	ピン留めしたアプリ、最近の起動、ショートカット
+PixelPerch Start	PixelPerch スタート
+Windows key	Windows キー
+Open PixelPerch Start with the Windows key	Windows キーで PixelPerch スタートを開く
+Open All apps first	すべてのアプリを最初に表示
+Apps launched here this session	このセッションでここから起動したアプリ
+Quick links	クイック リンク
+Menu width	メニューの幅
+Menu height	メニューの高さ
+Columns	列数
+File Explorer	エクスプローラー
+Downloads	ダウンロード
+Pinned apps	ピン留めしたアプリ

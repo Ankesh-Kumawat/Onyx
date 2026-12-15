@@ -705,3 +705,17 @@ Start on the dock	Start auf dem Dock
 Off: the Windows key still opens Start	Aus: Die Windows-Taste öffnet Start weiterhin
 Todo	Aufgaben
 {} done	{} erledigt
+Start menu	Startmenü
+Pinned apps, recent launches and shortcuts	Angeheftete und zuletzt gestartete Apps sowie Verknüpfungen
+PixelPerch Start	PixelPerch-Startmenü
+Windows key	Windows-Taste
+Open PixelPerch Start with the Windows key	PixelPerch-Startmenü mit der Windows-Taste öffnen
+Open All apps first	Zuerst alle Apps anzeigen
+Apps launched here this session	Hier in dieser Sitzung gestartete Apps
+Quick links	Schnellzugriff
+Menu width	Menübreite
+Menu height	Menühöhe
+Columns	Spalten
+File Explorer	Explorer
+Downloads	Downloads
+Pinned apps	Angeheftete Apps

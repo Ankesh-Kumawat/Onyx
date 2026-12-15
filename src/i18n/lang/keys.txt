@@ -698,3 +698,17 @@ under 1 min
 {}d
 {}h
 {}m
+Start menu
+Pinned apps, recent launches and shortcuts
+PixelPerch Start
+Windows key
+Open PixelPerch Start with the Windows key
+Open All apps first
+Apps launched here this session
+Quick links
+Menu width
+Menu height
+Columns
+File Explorer
+Downloads
+Pinned apps

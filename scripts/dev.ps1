@@ -1,5 +1,5 @@
 # Build once, replace the floating preview and leave it running.
-param([switch]$Stop)
+param([switch]$Stop, [switch]$Dock)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $dir = Join-Path $root 'target\preview'
@@ -45,6 +45,43 @@ function Stop-PreviewWindow {
     }
 }
 
+function Build-Dock {
+    $binary = Join-Path $root 'target\debug\pixelperch.exe'
+    Write-PreviewStatus '[1/3] Closing the workspace app and waiting for its watchdog...'
+    $window = [PreviewWindow]::FindWindow('PixelPerchOverlay', [IntPtr]::Zero)
+    if ($window -ne [IntPtr]::Zero) {
+        [uint32]$ownerId = 0
+        [void][PreviewWindow]::GetWindowThreadProcessId($window, [ref]$ownerId)
+        $owner = Get-Process -Id $ownerId
+        if ($owner.Path -ne $binary) {
+            throw 'Another PixelPerch installation is running. Quit it from the tray first.'
+        }
+        # WM_APP_QUIT lets the dock restore the Windows taskbar before exiting.
+        if (![PreviewWindow]::PostMessage($window, 0x800B, [IntPtr]::Zero, [IntPtr]::Zero) -or !$owner.WaitForExit(10000)) {
+            throw 'PixelPerch did not quit cleanly. Build cancelled.'
+        }
+    }
+    foreach ($process in (Get-Process -Name pixelperch -ErrorAction SilentlyContinue)) {
+        if ($process.Path -eq $binary -and !$process.WaitForExit(8000)) {
+            throw "PID $($process.Id) still holds the debug executable. Build cancelled."
+        }
+    }
+    if ($Stop) { return }
+    Write-PreviewStatus '[2/3] Building PixelPerch with dock support...'
+    Push-Location -LiteralPath $root
+    try {
+        & cargo.exe build --locked --config profile.dev.debug=0 --target-dir target `
+            --config "term.progress.when='always'" --config term.progress.width=70
+        if ($LASTEXITCODE -ne 0) { throw 'Dock build failed. PixelPerch remains closed.' }
+    } finally {
+        Pop-Location
+    }
+    Write-PreviewStatus '[3/3] Launching PixelPerch...'
+    $app = Start-Process -FilePath $binary -WorkingDirectory $root -PassThru -WindowStyle Hidden
+    if ($app.WaitForExit(800)) { throw "PixelPerch exited with code $($app.ExitCode)." }
+    Write-PreviewStatus "PixelPerch is running (PID $($app.Id))."
+}
+
 function Build-Preview {
     $timer = [Diagnostics.Stopwatch]::StartNew()
     Write-PreviewStatus '[1/3] Building PixelPerch Dev...'
@@ -74,6 +111,22 @@ function Build-Preview {
 }
 
 try {
+    Add-Type @'
+using System;
+using System.Runtime.InteropServices;
+public static class PreviewWindow {
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)]
+    public static extern IntPtr FindWindow(string name, IntPtr title);
+    [DllImport("user32.dll")]
+    public static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+    [DllImport("user32.dll")]
+    public static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr w, IntPtr l);
+}
+'@
+    if ($Dock) {
+        Build-Dock
+        return
+    }
     New-Item -ItemType Directory -Path "$dir\data" -Force | Out-Null
     $config = "$dir\data\config.toml"
     if (!(Test-Path $config)) {
@@ -91,18 +144,6 @@ enabled = false
 enabled = false
 '@
     }
-    Add-Type @'
-using System;
-using System.Runtime.InteropServices;
-public static class PreviewWindow {
-    [DllImport("user32.dll", CharSet=CharSet.Unicode)]
-    public static extern IntPtr FindWindow(string name, IntPtr title);
-    [DllImport("user32.dll")]
-    public static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
-    [DllImport("user32.dll")]
-    public static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr w, IntPtr l);
-}
-'@
     if ($Stop) {
         Stop-LegacyWatcher
         Stop-PreviewWindow

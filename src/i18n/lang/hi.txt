@@ -705,3 +705,17 @@ Start on the dock	डॉक पर Start
 Off: the Windows key still opens Start	बंद: Windows कुंजी से Start अब भी खुलता है
 Todo	कार्य सूची
 {} done	{} पूरे
+Start menu	स्टार्ट मेन्यू
+Pinned apps, recent launches and shortcuts	पिन किए गए ऐप्स, हाल में खोले गए ऐप्स और शॉर्टकट
+PixelPerch Start	PixelPerch स्टार्ट
+Windows key	Windows कुंजी
+Open PixelPerch Start with the Windows key	Windows कुंजी से PixelPerch स्टार्ट खोलें
+Open All apps first	पहले सभी ऐप्स दिखाएँ
+Apps launched here this session	इस सत्र में यहाँ से खोले गए ऐप्स
+Quick links	त्वरित लिंक
+Menu width	मेन्यू की चौड़ाई
+Menu height	मेन्यू की ऊँचाई
+Columns	कॉलम
+File Explorer	फ़ाइल एक्सप्लोरर
+Downloads	डाउनलोड
+Pinned apps	पिन किए गए ऐप्स

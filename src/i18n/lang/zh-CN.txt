@@ -705,3 +705,17 @@ Start on the dock	在程序坞上显示“开始”
 Off: the Windows key still opens Start	关闭：仍可用 Windows 键打开“开始”
 Todo	待办
 {} done	已完成 {} 项
+Start menu	开始菜单
+Pinned apps, recent launches and shortcuts	已固定的应用、最近启动和快捷方式
+PixelPerch Start	PixelPerch 开始菜单
+Windows key	Windows 键
+Open PixelPerch Start with the Windows key	使用 Windows 键打开 PixelPerch 开始菜单
+Open All apps first	优先显示所有应用
+Apps launched here this session	本次会话中从此处启动的应用
+Quick links	快速链接
+Menu width	菜单宽度
+Menu height	菜单高度
+Columns	列数
+File Explorer	文件资源管理器
+Downloads	下载
+Pinned apps	已固定的应用

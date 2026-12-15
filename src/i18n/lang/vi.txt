@@ -705,3 +705,17 @@ Start on the dock	Start trên dock
 Off: the Windows key still opens Start	Tắt: phím Windows vẫn mở Start
 Todo	Việc cần làm
 {} done	Đã xong {}
+Start menu	Menu Bắt đầu
+Pinned apps, recent launches and shortcuts	Ứng dụng đã ghim, mới mở và lối tắt
+PixelPerch Start	Bắt đầu PixelPerch
+Windows key	Phím Windows
+Open PixelPerch Start with the Windows key	Mở Bắt đầu PixelPerch bằng phím Windows
+Open All apps first	Mở tất cả ứng dụng trước
+Apps launched here this session	Ứng dụng mở tại đây trong phiên này
+Quick links	Liên kết nhanh
+Menu width	Chiều rộng menu
+Menu height	Chiều cao menu
+Columns	Số cột
+File Explorer	Trình khám phá tệp
+Downloads	Tải xuống
+Pinned apps	Ứng dụng đã ghim

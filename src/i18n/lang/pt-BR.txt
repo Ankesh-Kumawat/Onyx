@@ -705,3 +705,17 @@ Start on the dock	Iniciar no dock
 Off: the Windows key still opens Start	Desligado: a tecla Windows continua abrindo o Iniciar
 Todo	Tarefas
 {} done	{} concluídas
+Start menu	Menu Iniciar
+Pinned apps, recent launches and shortcuts	Aplicativos fixados, recentes e atalhos
+PixelPerch Start	Iniciar do PixelPerch
+Windows key	Tecla Windows
+Open PixelPerch Start with the Windows key	Abrir o Iniciar do PixelPerch com a tecla Windows
+Open All apps first	Mostrar todos os aplicativos primeiro
+Apps launched here this session	Aplicativos iniciados aqui nesta sessão
+Quick links	Links rápidos
+Menu width	Largura do menu
+Menu height	Altura do menu
+Columns	Colunas
+File Explorer	Explorador de Arquivos
+Downloads	Downloads
+Pinned apps	Aplicativos fixados

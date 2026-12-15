@@ -12,6 +12,7 @@ here, change it here too.
 cargo test --quiet                      # all tests; about a second
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\dev.ps1  # build once and launch the latest preview
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\dev.ps1 -Stop
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\dev.ps1 -Dock  # quit workspace debug app, wait for watchdog, rebuild and launch normal app
 cargo build --release                   # 1 to 4 minutes (LTO)
 powershell -ExecutionPolicy Bypass -File scripts\install.ps1    # build, then install to .\app and start
 python scripts\pictures.py              # draws docs\pictures again (needs Pillow)
@@ -125,6 +126,18 @@ does not resume playback.
 Audio-only sources on the default output offer volume and mute. They never
 send lyrics requests or transport commands. No audio samples are recorded.
 
+## Edge controls
+
+Volume appears on the left and brightness on the right. Rest the pointer
+at the middle of an edge for 300 ms to reveal it. The volume panel's upper
+button opens output devices, the lower one opens the mixer, and a right-click
+toggles mute. The island keeps its regular controls. All level tracks use
+`ui/level.rs`, with wider hit regions for dragging and wheel adjustment.
+The side panels use the existing cursor poll and the island's monitor.
+`window/edge_volume.rs` sends WMI and DDC/CI work to a worker for the
+first adjustable display. The old preview's `popups.volume_edge` is ignored.
+`popups.volume` and `popups.brightness` still work in config.toml.
+
 ## Glass
 
 `render/glass.rs` layers directional shading, a spring-driven radial reflection
@@ -148,9 +161,19 @@ simulated and never reads pixels from other windows.
   watchdog (`--watchdog <pid>`, a second copy of the exe that waits for the
   first to end). Never change this order. Explorer shows its bar again whenever
   it likes, so a hook (`Keeper`) hides it at once; it must end before `restore`.
+- **Dock layout** (`layout.rs`, `bar.rs`): full width centres Start, Search
+  and apps together, stopping before the controls at the far end. Its height
+  stays fixed during zoom. Fit uses one surface or separate split groups.
+  Paint and hit testing use the same cells on all four edges.
+- **Start menu** (`taskbar/launcher.rs`): left click opens the dock launcher.
+  The Windows key remains native and right click opens Win+X. Start uses
+  a separate search shell worker and receives `AppEvent::Launcher`. Right
+  click an app to toggle its position among favourites in `data/start-pins.json`.
 - **Calling a tucked dock** (`tuck.rs`, `hide.rs`): its window is then a strip of
-  2 px, at the bottom along the whole edge. The time runs from the first touch,
-  never from the last move.
+  2 px, at the bottom along the whole edge. The first pointer move on the strip
+  reveals the dock. The gap between it and the screen edge counts as part
+  of the dock until the pointer leaves. Split groups use the floating gap
+  and track the pointer independently for glass reflections.
 - **Space for maximised windows** (`workarea.rs`): set without announcing it.
   Explorer puts its own value back whenever it hears of a change, and the two
   would argue for ever.
