@@ -365,10 +365,13 @@ One moment	Bir saniye
 Only icons on the buttons	Düğmelerde yalnızca simgeler
 Only read: PixelPerch never changes your calendar.	Salt okunur: PixelPerch takviminizi asla değiştirmez.
 Only that screen's	Yalnızca o ekrandakiler
+Onyx Settings	Onyx Ayarları
+Onyx's controls on the island, or Windows' quick settings	Adadaki Onyx denetimleri veya Windows hızlı ayarları
+Onyx's own dock	Onyx'ün kendi dock'u
 Open	Aç
 Open Google Calendar's settings with the button below.	Aşağıdaki düğmeyle Google Takvim ayarlarını açın.
+Open Onyx when you sign in	Oturum açınca Onyx açılsın
 Open Outlook's shared calendar settings with the button below.	Aşağıdaki düğmeyle Outlook paylaşılan takvim ayarlarını açın.
-Open PixelPerch when you sign in	Oturum açınca PixelPerch açılsın
 Open Todoist's integration settings with the button below.	Aşağıdaki düğmeyle Todoist tümleştirme ayarlarını açın.
 Open after hovering	Üzerine gelince açılma süresi
 Open config file	Yapılandırma dosyasını aç
@@ -395,7 +398,6 @@ Photos	Fotoğraflar
 Pick an area or a window, from any app	Herhangi bir uygulamadan bir alan veya pencere seçin
 Pin to taskbar	Görev çubuğuna sabitle
 Pinned items are always kept	Sabitlenen öğeler her zaman saklanır
-PixelPerch Settings	PixelPerch Ayarları
 PixelPerch Setup	PixelPerch Kurulumu
 PixelPerch is removed	PixelPerch kaldırıldı
 PixelPerch is running	PixelPerch çalışıyor
@@ -403,8 +405,6 @@ PixelPerch is still in use: {}	PixelPerch hâlâ kullanımda: {}
 PixelPerch is still running and couldn't be closed: {}	PixelPerch hâlâ çalışıyor ve kapatılamadı: {}
 PixelPerch isn't in that folder any more	PixelPerch artık o klasörde değil
 PixelPerch needs Windows 11.	PixelPerch için Windows 11 gerekir.
-PixelPerch's controls on the island, or Windows' quick settings	Adadaki PixelPerch denetimleri veya Windows hızlı ayarları
-PixelPerch's own dock	PixelPerch'ün kendi dock'u
 Player to follow	İzlenecek oynatıcı
 Players	Oynatıcılar
 Playing	Oynatılıyor
@@ -504,7 +504,7 @@ Sticky keys aren't available	Yapışkan Tuşlar kullanılamıyor
 Stopped; the rest wasn't converted	Durduruldu; kalanlar dönüştürülmedi
 Storage	Depolama
 Sunset	Gün batımı
-Support PixelPerch	PixelPerch'ü destekle
+Support Onyx	Onyx'ü destekle
 Synced lyrics	Eşitlenmiş şarkı sözleri
 Tabs	Sekmeler
 Task Manager	Görev Yöneticisi
@@ -601,7 +601,7 @@ Update ready	Güncelleme hazır
 Updated	Güncellendi
 Updates	Güncellemeler
 Updates come from the Microsoft Store	Güncellemeler Microsoft Store'dan gelir
-Use PixelPerch's taskbar	PixelPerch görev çubuğunu kullan
+Use Onyx's taskbar	Onyx görev çubuğunu kullan
 VPN	VPN
 Version {}	Sürüm {}
 Violet	Mor

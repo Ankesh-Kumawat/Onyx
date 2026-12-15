@@ -365,10 +365,13 @@ One moment	Um momento
 Only icons on the buttons	Apenas ícones nos botões
 Only read: PixelPerch never changes your calendar.	Somente leitura: o PixelPerch nunca altera seu calendário.
 Only that screen's	Só os daquela tela
+Onyx Settings	Configurações do Onyx
+Onyx's controls on the island, or Windows' quick settings	Os controles do Onyx na ilha ou as configurações rápidas do Windows
+Onyx's own dock	O dock do próprio Onyx
 Open	Abrir
 Open Google Calendar's settings with the button below.	Abra as configurações do Google Calendar com o botão abaixo.
+Open Onyx when you sign in	Abrir o Onyx ao entrar
 Open Outlook's shared calendar settings with the button below.	Abra as configurações de calendário compartilhado do Outlook com o botão abaixo.
-Open PixelPerch when you sign in	Abrir o PixelPerch ao entrar
 Open Todoist's integration settings with the button below.	Abra as configurações de integrações do Todoist com o botão abaixo.
 Open after hovering	Abrir ao passar o ponteiro
 Open config file	Abrir arquivo de configuração
@@ -395,7 +398,6 @@ Photos	Fotos
 Pick an area or a window, from any app	Escolha uma área ou janela, em qualquer aplicativo
 Pin to taskbar	Fixar na barra de tarefas
 Pinned items are always kept	Itens fixados são sempre mantidos
-PixelPerch Settings	Configurações do PixelPerch
 PixelPerch Setup	Instalação do PixelPerch
 PixelPerch is removed	O PixelPerch foi removido
 PixelPerch is running	O PixelPerch está em execução
@@ -403,8 +405,6 @@ PixelPerch is still in use: {}	O PixelPerch ainda está em uso: {}
 PixelPerch is still running and couldn't be closed: {}	O PixelPerch ainda está em execução e não pôde ser fechado: {}
 PixelPerch isn't in that folder any more	O PixelPerch não está mais nessa pasta
 PixelPerch needs Windows 11.	O PixelPerch requer o Windows 11.
-PixelPerch's controls on the island, or Windows' quick settings	Os controles do PixelPerch na ilha ou as configurações rápidas do Windows
-PixelPerch's own dock	O dock do próprio PixelPerch
 Player to follow	Player a seguir
 Players	Reprodutores
 Playing	Reproduzindo
@@ -504,7 +504,7 @@ Sticky keys aren't available	Teclas de aderência não disponíveis
 Stopped; the rest wasn't converted	Parado; o resto não foi convertido
 Storage	Armazenamento
 Sunset	Pôr do sol
-Support PixelPerch	Apoiar o PixelPerch
+Support Onyx	Apoiar o Onyx
 Synced lyrics	Letras sincronizadas
 Tabs	Guias
 Task Manager	Gerenciador de Tarefas
@@ -601,7 +601,7 @@ Update ready	Atualização pronta
 Updated	Atualizado
 Updates	Atualizações
 Updates come from the Microsoft Store	As atualizações vêm da Microsoft Store
-Use PixelPerch's taskbar	Usar a barra de tarefas do PixelPerch
+Use Onyx's taskbar	Usar a barra de tarefas do Onyx
 VPN	VPN
 Version {}	Versão {}
 Violet	Violeta

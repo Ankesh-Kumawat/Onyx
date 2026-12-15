@@ -91,7 +91,7 @@ impl Tray {
             if let Ok(inst) = GetModuleHandleW(None) {
                 nid.hIcon = LoadIconW(Some(inst.into()), PCWSTR(1 as _)).unwrap_or_default();
             }
-            let name = if crate::DEV_PREVIEW { "PixelPerch Dev" } else { "PixelPerch" };
+            let name = if crate::DEV_PREVIEW { "Onyx Dev" } else { "Onyx" };
             let tip: Vec<u16> = name.encode_utf16().collect();
             nid.szTip[..tip.len()].copy_from_slice(&tip);
             let _ = Shell_NotifyIconW(NIM_ADD, &nid);

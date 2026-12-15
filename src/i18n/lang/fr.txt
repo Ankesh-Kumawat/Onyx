@@ -365,10 +365,13 @@ One moment	Un instant
 Only icons on the buttons	Uniquement les icônes sur les boutons
 Only read: PixelPerch never changes your calendar.	Lecture seule : PixelPerch ne modifie jamais votre calendrier.
 Only that screen's	Celles de cet écran
+Onyx Settings	Paramètres de Onyx
+Onyx's controls on the island, or Windows' quick settings	Les contrôles Onyx sur l'îlot, ou les paramètres rapides de Windows
+Onyx's own dock	Le dock de Onyx
 Open	Ouvrir
 Open Google Calendar's settings with the button below.	Ouvrez les paramètres de Google Agenda avec le bouton ci-dessous.
+Open Onyx when you sign in	Ouvrir Onyx à l'ouverture de session
 Open Outlook's shared calendar settings with the button below.	Ouvrez les paramètres des calendriers partagés d'Outlook avec le bouton ci-dessous.
-Open PixelPerch when you sign in	Ouvrir PixelPerch à l'ouverture de session
 Open Todoist's integration settings with the button below.	Ouvrez les paramètres d'intégration de Todoist avec le bouton ci-dessous.
 Open after hovering	Délai avant ouverture
 Open config file	Ouvrir le fichier de configuration
@@ -395,7 +398,6 @@ Photos	Photos
 Pick an area or a window, from any app	Choisissez une zone ou une fenêtre, depuis n'importe quelle application
 Pin to taskbar	Épingler à la barre des tâches
 Pinned items are always kept	Les éléments épinglés sont toujours conservés
-PixelPerch Settings	Paramètres de PixelPerch
 PixelPerch Setup	Installation de PixelPerch
 PixelPerch is removed	PixelPerch a été supprimé
 PixelPerch is running	PixelPerch est en cours d'exécution
@@ -403,8 +405,6 @@ PixelPerch is still in use: {}	PixelPerch est toujours utilisé : {}
 PixelPerch is still running and couldn't be closed: {}	PixelPerch est toujours en cours d'exécution et n'a pas pu être fermé : {}
 PixelPerch isn't in that folder any more	PixelPerch n'est plus dans ce dossier
 PixelPerch needs Windows 11.	PixelPerch nécessite Windows 11.
-PixelPerch's controls on the island, or Windows' quick settings	Les contrôles PixelPerch sur l'îlot, ou les paramètres rapides de Windows
-PixelPerch's own dock	Le dock de PixelPerch
 Player to follow	Lecteur à suivre
 Players	Lecteurs
 Playing	En lecture
@@ -504,7 +504,7 @@ Sticky keys aren't available	Touches rémanentes indisponibles
 Stopped; the rest wasn't converted	Arrêté ; le reste n'a pas été converti
 Storage	Stockage
 Sunset	Crépuscule
-Support PixelPerch	Soutenir PixelPerch
+Support Onyx	Soutenir Onyx
 Synced lyrics	Paroles synchronisées
 Tabs	Onglets
 Task Manager	Gestionnaire des tâches
@@ -601,7 +601,7 @@ Update ready	Mise à jour prête
 Updated	Mis à jour
 Updates	Mises à jour
 Updates come from the Microsoft Store	Les mises à jour viennent du Microsoft Store
-Use PixelPerch's taskbar	Utiliser la barre des tâches de PixelPerch
+Use Onyx's taskbar	Utiliser la barre des tâches de Onyx
 VPN	VPN
 Version {}	Version {}
 Violet	Violet

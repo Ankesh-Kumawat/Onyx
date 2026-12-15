@@ -45,18 +45,22 @@ try {
 
     $dist = Join-Path $root 'dist'
     New-Item -ItemType Directory -Force $dist | Out-Null
-    $setup = Join-Path $dist 'PixelPerch-Setup.exe'
+    $setup = Join-Path $dist 'Onyx-Setup.exe'
     $offer = Join-Path $dist 'update.json'
     Copy-Item 'target\release\pixelperch.exe' $setup -Force
-    & (Join-Path $PSScriptRoot 'sign-update.ps1') -File $setup -Version $Version -Out $offer -Keys $Keys
+    if (Test-Path (Join-Path $Keys 'update-key.txt')) {
+        & (Join-Path $PSScriptRoot 'sign-update.ps1') -File $setup -Version $Version -Out $offer -Keys $Keys
+    } else {
+        Write-Host "Skipping update-key signing (no $Keys\update-key.txt found)."
+    }
     # The portable copy (#31): the app in a folder of its own. Its settings
     # stay in a data folder beside it, and updates replace it where it is.
-    $zip = Join-Path $dist 'PixelPerch-portable-x64.zip'
+    $zip = Join-Path $dist 'Onyx-portable-x64.zip'
     $box = Join-Path $dist 'portable'
     Remove-Item -Recurse -Force $box -ErrorAction SilentlyContinue
-    New-Item -ItemType Directory -Force "$box\PixelPerch" | Out-Null
-    Copy-Item 'target\release\pixelperch.exe' "$box\PixelPerch\pixelperch.exe"
-    Compress-Archive -Path "$box\PixelPerch" -DestinationPath $zip -Force
+    New-Item -ItemType Directory -Force "$box\Onyx" | Out-Null
+    Copy-Item 'target\release\pixelperch.exe' "$box\Onyx\Onyx.exe"
+    Compress-Archive -Path "$box\Onyx" -DestinationPath $zip -Force
     Remove-Item -Recurse -Force $box
     Write-Host "Ready: $setup, $zip"
 
@@ -68,6 +72,8 @@ try {
     Step 'Push' { git push origin HEAD "v$Version" }
     # Both files at once: "latest" must never have one without the other.
     $text = Join-Path $dist 'notes.md'
-    [IO.File]::WriteAllText($text, $(if ($Notes) { $Notes } else { "PixelPerch $Version" }))
-    Step 'Release' { & $Gh release create "v$Version" $setup $zip $offer --title "PixelPerch $Version" --notes-file $text --latest }
+    [IO.File]::WriteAllText($text, $(if ($Notes) { $Notes } else { "Onyx $Version" }))
+    $assets = @($setup, $zip)
+    if (Test-Path $offer) { $assets += $offer }
+    Step 'Release' { & $Gh release create "v$Version" @assets --title "Onyx $Version" --notes-file $text --latest }
 } finally { Pop-Location }

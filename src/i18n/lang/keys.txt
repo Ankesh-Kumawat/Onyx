@@ -365,10 +365,13 @@ One moment
 Only icons on the buttons
 Only read: PixelPerch never changes your calendar.
 Only that screen's
+Onyx Settings
+Onyx's controls on the island, or Windows' quick settings
+Onyx's own dock
 Open
 Open Google Calendar's settings with the button below.
+Open Onyx when you sign in
 Open Outlook's shared calendar settings with the button below.
-Open PixelPerch when you sign in
 Open Todoist's integration settings with the button below.
 Open after hovering
 Open config file
@@ -395,7 +398,6 @@ Photos
 Pick an area or a window, from any app
 Pin to taskbar
 Pinned items are always kept
-PixelPerch Settings
 PixelPerch Setup
 PixelPerch is removed
 PixelPerch is running
@@ -403,8 +405,6 @@ PixelPerch is still in use: {}
 PixelPerch is still running and couldn't be closed: {}
 PixelPerch isn't in that folder any more
 PixelPerch needs Windows 11.
-PixelPerch's controls on the island, or Windows' quick settings
-PixelPerch's own dock
 Player to follow
 Players
 Playing
@@ -504,7 +504,7 @@ Sticky keys aren't available
 Stopped; the rest wasn't converted
 Storage
 Sunset
-Support PixelPerch
+Support Onyx
 Synced lyrics
 Tabs
 Task Manager
@@ -601,7 +601,7 @@ Update ready
 Updated
 Updates
 Updates come from the Microsoft Store
-Use PixelPerch's taskbar
+Use Onyx's taskbar
 VPN
 Version {}
 Violet

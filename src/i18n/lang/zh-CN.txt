@@ -365,10 +365,13 @@ One moment	请稍候
 Only icons on the buttons	按钮上仅显示图标
 Only read: PixelPerch never changes your calendar.	只读：PixelPerch 绝不会更改你的日历。
 Only that screen's	仅该屏幕上的
+Onyx Settings	Onyx 设置
+Onyx's controls on the island, or Windows' quick settings	灵动岛上的 Onyx 控件，或 Windows 快速设置
+Onyx's own dock	Onyx 自己的程序坞
 Open	打开
 Open Google Calendar's settings with the button below.	使用下面的按钮打开 Google 日历的设置。
+Open Onyx when you sign in	登录时打开 Onyx
 Open Outlook's shared calendar settings with the button below.	使用下面的按钮打开 Outlook 的共享日历设置。
-Open PixelPerch when you sign in	登录时打开 PixelPerch
 Open Todoist's integration settings with the button below.	使用下面的按钮打开 Todoist 的集成设置。
 Open after hovering	悬停后打开
 Open config file	打开配置文件
@@ -395,7 +398,6 @@ Photos	照片
 Pick an area or a window, from any app	在任何应用中选择区域或窗口
 Pin to taskbar	固定到任务栏
 Pinned items are always kept	已固定的项目始终保留
-PixelPerch Settings	PixelPerch 设置
 PixelPerch Setup	PixelPerch 安装程序
 PixelPerch is removed	PixelPerch 已卸载
 PixelPerch is running	PixelPerch 正在运行
@@ -403,8 +405,6 @@ PixelPerch is still in use: {}	PixelPerch 仍在使用中：{}
 PixelPerch is still running and couldn't be closed: {}	PixelPerch 仍在运行，无法关闭：{}
 PixelPerch isn't in that folder any more	PixelPerch 已不在该文件夹中
 PixelPerch needs Windows 11.	PixelPerch 需要 Windows 11。
-PixelPerch's controls on the island, or Windows' quick settings	灵动岛上的 PixelPerch 控件，或 Windows 快速设置
-PixelPerch's own dock	PixelPerch 自己的程序坞
 Player to follow	要跟随的播放器
 Players	播放器
 Playing	正在播放
@@ -504,7 +504,7 @@ Sticky keys aren't available	粘滞键不可用
 Stopped; the rest wasn't converted	已停止；其余文件未转换
 Storage	存储
 Sunset	日落
-Support PixelPerch	支持 PixelPerch
+Support Onyx	支持 Onyx
 Synced lyrics	同步歌词
 Tabs	标签页
 Task Manager	任务管理器
@@ -601,7 +601,7 @@ Update ready	更新已就绪
 Updated	已更新
 Updates	更新
 Updates come from the Microsoft Store	更新来自 Microsoft Store
-Use PixelPerch's taskbar	使用 PixelPerch 的任务栏
+Use Onyx's taskbar	使用 Onyx 的任务栏
 VPN	VPN
 Version {}	版本 {}
 Violet	紫罗兰

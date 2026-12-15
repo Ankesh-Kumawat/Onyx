@@ -365,10 +365,13 @@ One moment	Chờ một chút
 Only icons on the buttons	Chỉ biểu tượng trên các nút
 Only read: PixelPerch never changes your calendar.	Chỉ đọc: PixelPerch không bao giờ thay đổi lịch của bạn.
 Only that screen's	Chỉ của màn hình đó
+Onyx Settings	Cài đặt Onyx
+Onyx's controls on the island, or Windows' quick settings	Các điều khiển của Onyx trên island, hoặc cài đặt nhanh của Windows
+Onyx's own dock	Dock riêng của Onyx
 Open	Mở
 Open Google Calendar's settings with the button below.	Mở cài đặt Google Calendar bằng nút bên dưới.
+Open Onyx when you sign in	Mở Onyx khi bạn đăng nhập
 Open Outlook's shared calendar settings with the button below.	Mở cài đặt lịch chia sẻ của Outlook bằng nút bên dưới.
-Open PixelPerch when you sign in	Mở PixelPerch khi bạn đăng nhập
 Open Todoist's integration settings with the button below.	Mở cài đặt tích hợp của Todoist bằng nút bên dưới.
 Open after hovering	Mở sau khi di chuột
 Open config file	Mở tệp cấu hình
@@ -395,7 +398,6 @@ Photos	Ảnh
 Pick an area or a window, from any app	Chọn một vùng hoặc cửa sổ, từ bất kỳ ứng dụng nào
 Pin to taskbar	Ghim vào thanh tác vụ
 Pinned items are always kept	Các mục đã ghim luôn được giữ lại
-PixelPerch Settings	Cài đặt PixelPerch
 PixelPerch Setup	Trình cài đặt PixelPerch
 PixelPerch is removed	PixelPerch đã được gỡ
 PixelPerch is running	PixelPerch đang chạy
@@ -403,8 +405,6 @@ PixelPerch is still in use: {}	PixelPerch vẫn đang được sử dụng: {}
 PixelPerch is still running and couldn't be closed: {}	PixelPerch vẫn đang chạy và không thể đóng: {}
 PixelPerch isn't in that folder any more	PixelPerch không còn ở trong thư mục đó nữa
 PixelPerch needs Windows 11.	PixelPerch cần Windows 11.
-PixelPerch's controls on the island, or Windows' quick settings	Các điều khiển của PixelPerch trên island, hoặc cài đặt nhanh của Windows
-PixelPerch's own dock	Dock riêng của PixelPerch
 Player to follow	Trình phát ưu tiên
 Players	Trình phát
 Playing	Đang phát
@@ -504,7 +504,7 @@ Sticky keys aren't available	Phím cố định không khả dụng
 Stopped; the rest wasn't converted	Đã dừng; phần còn lại chưa được chuyển đổi
 Storage	Lưu trữ
 Sunset	Hoàng hôn
-Support PixelPerch	Ủng hộ PixelPerch
+Support Onyx	Ủng hộ Onyx
 Synced lyrics	Lời bài hát đồng bộ
 Tabs	Tab
 Task Manager	Trình quản lý tác vụ
@@ -601,7 +601,7 @@ Update ready	Bản cập nhật đã sẵn sàng
 Updated	Đã cập nhật
 Updates	Cập nhật
 Updates come from the Microsoft Store	Bản cập nhật đến từ Microsoft Store
-Use PixelPerch's taskbar	Dùng thanh tác vụ của PixelPerch
+Use Onyx's taskbar	Dùng thanh tác vụ của Onyx
 VPN	VPN
 Version {}	Phiên bản {}
 Violet	Tím

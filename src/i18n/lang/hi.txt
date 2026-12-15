@@ -365,10 +365,13 @@ One moment	एक क्षण
 Only icons on the buttons	बटनों पर केवल आइकन
 Only read: PixelPerch never changes your calendar.	केवल पढ़ता है: PixelPerch आपका कैलेंडर कभी नहीं बदलता।
 Only that screen's	केवल उस स्क्रीन के
+Onyx Settings	Onyx सेटिंग्स
+Onyx's controls on the island, or Windows' quick settings	आइलैंड पर Onyx के नियंत्रण या Windows की त्वरित सेटिंग्स
+Onyx's own dock	Onyx का अपना डॉक
 Open	खोलें
 Open Google Calendar's settings with the button below.	नीचे दिए बटन से Google Calendar की सेटिंग्स खोलें।
+Open Onyx when you sign in	साइन इन करने पर Onyx खोलें
 Open Outlook's shared calendar settings with the button below.	नीचे दिए बटन से Outlook की साझा कैलेंडर सेटिंग्स खोलें।
-Open PixelPerch when you sign in	साइन इन करने पर PixelPerch खोलें
 Open Todoist's integration settings with the button below.	नीचे दिए बटन से Todoist की इंटीग्रेशन सेटिंग्स खोलें।
 Open after hovering	होवर करने के बाद खोलें
 Open config file	कॉन्फ़िग फ़ाइल खोलें
@@ -395,7 +398,6 @@ Photos	फ़ोटो
 Pick an area or a window, from any app	किसी भी ऐप से क्षेत्र या विंडो चुनें
 Pin to taskbar	टास्कबार पर पिन करें
 Pinned items are always kept	पिन किए गए आइटम हमेशा रखे जाते हैं
-PixelPerch Settings	PixelPerch सेटिंग्स
 PixelPerch Setup	PixelPerch सेटअप
 PixelPerch is removed	PixelPerch हटा दिया गया
 PixelPerch is running	PixelPerch चल रहा है
@@ -403,8 +405,6 @@ PixelPerch is still in use: {}	PixelPerch अभी भी उपयोग म�
 PixelPerch is still running and couldn't be closed: {}	PixelPerch अभी भी चल रहा है और बंद नहीं हो सका: {}
 PixelPerch isn't in that folder any more	PixelPerch अब उस फ़ोल्डर में नहीं है
 PixelPerch needs Windows 11.	PixelPerch के लिए Windows 11 चाहिए।
-PixelPerch's controls on the island, or Windows' quick settings	आइलैंड पर PixelPerch के नियंत्रण या Windows की त्वरित सेटिंग्स
-PixelPerch's own dock	PixelPerch का अपना डॉक
 Player to follow	किस प्लेयर को दिखाएँ
 Players	प्लेयर
 Playing	चल रहा है
@@ -504,7 +504,7 @@ Sticky keys aren't available	स्टिकी कुंजियाँ उप�
 Stopped; the rest wasn't converted	रोका गया; बाकी कन्वर्ट नहीं हुए
 Storage	संग्रहण
 Sunset	सूर्यास्त
-Support PixelPerch	PixelPerch का समर्थन करें
+Support Onyx	Onyx का समर्थन करें
 Synced lyrics	सिंक किए गए बोल
 Tabs	टैब
 Task Manager	कार्य प्रबंधक
@@ -601,7 +601,7 @@ Update ready	अपडेट तैयार है
 Updated	अपडेट हो गया
 Updates	अपडेट
 Updates come from the Microsoft Store	अपडेट Microsoft Store से आते हैं
-Use PixelPerch's taskbar	PixelPerch का टास्कबार उपयोग करें
+Use Onyx's taskbar	Onyx का टास्कबार उपयोग करें
 VPN	VPN
 Version {}	संस्करण {}
 Violet	बैंगनी

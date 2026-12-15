@@ -365,10 +365,13 @@ One moment	お待ちください
 Only icons on the buttons	ボタンにはアイコンのみ
 Only read: PixelPerch never changes your calendar.	読み取りのみ：PixelPerch がカレンダーを変更することはありません。
 Only that screen's	その画面のアプリのみ
+Onyx Settings	Onyx の設定
+Onyx's controls on the island, or Windows' quick settings	アイランドの Onyx コントロール、または Windows のクイック設定
+Onyx's own dock	Onyx 独自のドック
 Open	開く
 Open Google Calendar's settings with the button below.	下のボタンで Google カレンダーの設定を開きます。
+Open Onyx when you sign in	サインイン時に Onyx を開く
 Open Outlook's shared calendar settings with the button below.	下のボタンで Outlook の共有カレンダーの設定を開きます。
-Open PixelPerch when you sign in	サインイン時に PixelPerch を開く
 Open Todoist's integration settings with the button below.	下のボタンで Todoist の連携設定を開きます。
 Open after hovering	ホバーしてから開くまで
 Open config file	構成ファイルを開く
@@ -395,7 +398,6 @@ Photos	写真
 Pick an area or a window, from any app	どのアプリからでも範囲やウィンドウを選択
 Pin to taskbar	タスクバーにピン留めする
 Pinned items are always kept	ピン留めした項目は常に保持されます
-PixelPerch Settings	PixelPerch の設定
 PixelPerch Setup	PixelPerch セットアップ
 PixelPerch is removed	PixelPerch を削除しました
 PixelPerch is running	PixelPerch は実行中です
@@ -403,8 +405,6 @@ PixelPerch is still in use: {}	PixelPerch はまだ使用中です：{}
 PixelPerch is still running and couldn't be closed: {}	PixelPerch はまだ実行中で、閉じられませんでした：{}
 PixelPerch isn't in that folder any more	PixelPerch はそのフォルダーにありません
 PixelPerch needs Windows 11.	PixelPerch には Windows 11 が必要です。
-PixelPerch's controls on the island, or Windows' quick settings	アイランドの PixelPerch コントロール、または Windows のクイック設定
-PixelPerch's own dock	PixelPerch 独自のドック
 Player to follow	追従するプレーヤー
 Players	プレーヤー
 Playing	再生中
@@ -504,7 +504,7 @@ Sticky keys aren't available	固定キーは利用できません
 Stopped; the rest wasn't converted	停止しました。残りは変換されていません
 Storage	ストレージ
 Sunset	サンセット
-Support PixelPerch	PixelPerch を支援
+Support Onyx	Onyx を支援
 Synced lyrics	同期歌詞
 Tabs	タブ
 Task Manager	タスク マネージャー
@@ -601,7 +601,7 @@ Update ready	更新の準備ができました
 Updated	更新しました
 Updates	更新
 Updates come from the Microsoft Store	更新は Microsoft Store から配信されます
-Use PixelPerch's taskbar	PixelPerch のタスクバーを使う
+Use Onyx's taskbar	Onyx のタスクバーを使う
 VPN	VPN
 Version {}	バージョン {}
 Violet	バイオレット

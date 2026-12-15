@@ -365,10 +365,13 @@ One moment	Einen Moment
 Only icons on the buttons	Nur Symbole auf den Schaltflächen
 Only read: PixelPerch never changes your calendar.	Nur lesend: PixelPerch ändert Ihren Kalender nie.
 Only that screen's	Nur die dieses Bildschirms
+Onyx Settings	Onyx-Einstellungen
+Onyx's controls on the island, or Windows' quick settings	Onyx-Steuerelemente in der Insel oder die Schnelleinstellungen von Windows
+Onyx's own dock	Das eigene Dock von Onyx
 Open	Öffnen
 Open Google Calendar's settings with the button below.	Öffnen Sie mit der Schaltfläche unten die Einstellungen von Google Kalender.
+Open Onyx when you sign in	Onyx bei der Anmeldung öffnen
 Open Outlook's shared calendar settings with the button below.	Öffnen Sie mit der Schaltfläche unten die Einstellungen für freigegebene Kalender in Outlook.
-Open PixelPerch when you sign in	PixelPerch bei der Anmeldung öffnen
 Open Todoist's integration settings with the button below.	Öffnen Sie mit der Schaltfläche unten die Integrationseinstellungen von Todoist.
 Open after hovering	Öffnungsverzögerung
 Open config file	Konfigurationsdatei öffnen
@@ -395,7 +398,6 @@ Photos	Fotos
 Pick an area or a window, from any app	Bereich oder Fenster wählen, aus jeder App
 Pin to taskbar	An Taskleiste anheften
 Pinned items are always kept	Angeheftete Elemente bleiben immer erhalten
-PixelPerch Settings	PixelPerch-Einstellungen
 PixelPerch Setup	PixelPerch-Setup
 PixelPerch is removed	PixelPerch wurde entfernt
 PixelPerch is running	PixelPerch wird ausgeführt
@@ -403,8 +405,6 @@ PixelPerch is still in use: {}	PixelPerch wird noch verwendet: {}
 PixelPerch is still running and couldn't be closed: {}	PixelPerch läuft noch und konnte nicht geschlossen werden: {}
 PixelPerch isn't in that folder any more	PixelPerch ist nicht mehr in diesem Ordner
 PixelPerch needs Windows 11.	PixelPerch erfordert Windows 11.
-PixelPerch's controls on the island, or Windows' quick settings	PixelPerch-Steuerelemente in der Insel oder die Schnelleinstellungen von Windows
-PixelPerch's own dock	Das eigene Dock von PixelPerch
 Player to follow	Player, dem gefolgt wird
 Players	Player
 Playing	Wiedergabe
@@ -504,7 +504,7 @@ Sticky keys aren't available	Einrastfunktion nicht verfügbar
 Stopped; the rest wasn't converted	Angehalten; der Rest wurde nicht konvertiert
 Storage	Speicher
 Sunset	Abendrot
-Support PixelPerch	PixelPerch unterstützen
+Support Onyx	Onyx unterstützen
 Synced lyrics	Synchronisierte Songtexte
 Tabs	Tabs
 Task Manager	Task-Manager
@@ -601,7 +601,7 @@ Update ready	Update bereit
 Updated	Aktualisiert
 Updates	Updates
 Updates come from the Microsoft Store	Updates kommen aus dem Microsoft Store
-Use PixelPerch's taskbar	Taskleiste von PixelPerch verwenden
+Use Onyx's taskbar	Taskleiste von Onyx verwenden
 VPN	VPN
 Version {}	Version {}
 Violet	Violett

@@ -365,10 +365,13 @@ One moment	Минутку
 Only icons on the buttons	Только значки на кнопках
 Only read: PixelPerch never changes your calendar.	Только чтение: PixelPerch никогда не изменяет ваш календарь.
 Only that screen's	Только этого экрана
+Onyx Settings	Параметры Onyx
+Onyx's controls on the island, or Windows' quick settings	Элементы управления Onyx на острове или быстрые параметры Windows
+Onyx's own dock	Собственный док Onyx
 Open	Открыть
 Open Google Calendar's settings with the button below.	Откройте настройки Google Календаря кнопкой ниже.
+Open Onyx when you sign in	Открывать Onyx при входе в систему
 Open Outlook's shared calendar settings with the button below.	Откройте параметры общих календарей Outlook кнопкой ниже.
-Open PixelPerch when you sign in	Открывать PixelPerch при входе в систему
 Open Todoist's integration settings with the button below.	Откройте настройки интеграций Todoist кнопкой ниже.
 Open after hovering	Открывать после наведения
 Open config file	Открыть файл конфигурации
@@ -395,7 +398,6 @@ Photos	Фотографии
 Pick an area or a window, from any app	Выберите область или окно в любом приложении
 Pin to taskbar	Закрепить на панели задач
 Pinned items are always kept	Закрепленные элементы сохраняются всегда
-PixelPerch Settings	Параметры PixelPerch
 PixelPerch Setup	Установка PixelPerch
 PixelPerch is removed	PixelPerch удален
 PixelPerch is running	PixelPerch запущен
@@ -403,8 +405,6 @@ PixelPerch is still in use: {}	PixelPerch все еще используется
 PixelPerch is still running and couldn't be closed: {}	PixelPerch все еще работает, и его не удалось закрыть: {}
 PixelPerch isn't in that folder any more	PixelPerch больше нет в этой папке
 PixelPerch needs Windows 11.	Для PixelPerch нужна Windows 11.
-PixelPerch's controls on the island, or Windows' quick settings	Элементы управления PixelPerch на острове или быстрые параметры Windows
-PixelPerch's own dock	Собственный док PixelPerch
 Player to follow	Какой плеер показывать
 Players	Плееры
 Playing	Воспроизведение
@@ -504,7 +504,7 @@ Sticky keys aren't available	Залипание клавиш недоступн�
 Stopped; the rest wasn't converted	Остановлено; остальное не преобразовано
 Storage	Память
 Sunset	Закат
-Support PixelPerch	Поддержать PixelPerch
+Support Onyx	Поддержать Onyx
 Synced lyrics	Синхронизированный текст
 Tabs	Вкладки
 Task Manager	Диспетчер задач
@@ -601,7 +601,7 @@ Update ready	Обновление готово
 Updated	Обновлено
 Updates	Обновления
 Updates come from the Microsoft Store	Обновления приходят из Microsoft Store
-Use PixelPerch's taskbar	Использовать панель задач PixelPerch
+Use Onyx's taskbar	Использовать панель задач Onyx
 VPN	VPN
 Version {}	Версия {}
 Violet	Фиалка

@@ -224,7 +224,7 @@ fn create(dev: &RenderDevice) -> Result<()> {
         let hwnd = CreateWindowExW(
             WS_EX_NOREDIRECTIONBITMAP,
             CLASS,
-            &HSTRING::from(tr("PixelPerch Settings")),
+            &HSTRING::from(tr("Onyx Settings")),
             WS_OVERLAPPEDWINDOW,
             CW_USEDEFAULT,
             CW_USEDEFAULT,
@@ -787,7 +787,7 @@ impl Win {
     /// The title bar, in the current language.
     fn retitle(&self) {
         unsafe {
-            let _ = SetWindowTextW(self.hwnd, &HSTRING::from(tr("PixelPerch Settings")));
+            let _ = SetWindowTextW(self.hwnd, &HSTRING::from(tr("Onyx Settings")));
         }
     }
 
@@ -863,7 +863,7 @@ impl View {
 
     /// The sidebar's Support link: a heart and its words, lit on hover.
     fn draw_support(&self, p: &mut Painter, r: RectF) {
-        nav_item(p, r, self.ptr.look(r), false, SUPPORT_PINK, '\u{EB52}', tr("Support PixelPerch"));
+        nav_item(p, r, self.ptr.look(r), false, SUPPORT_PINK, '\u{EB52}', tr("Support Onyx"));
     }
 
     /// One page in the sidebar: its icon in its colour and its name, on a
@@ -1186,14 +1186,20 @@ fn nav_item(p: &mut Painter, r: RectF, look: Look, on: bool, colour: Rgba, glyph
 /// The app's icon, name, and "Settings" at the top of the sidebar.
 fn draw_brand(p: &mut Painter) {
     let icon = RectF { x: 18.0, y: 21.0, w: 30.0, h: 30.0 };
-    p.round_rect(icon, 8.0, Rgba(0x6E, 0x56, 0xF5, 0xFF));
-    p.sheen(icon, 8.0, WHITE, 0x38);
-    p.round_rect_stroke(icon, 8.0, 0.8, faint(0x30));
-    let notch = RectF { x: icon.x + 6.0, y: icon.y + 6.0, w: 18.0, h: 6.0 };
-    p.round_rect(notch, 3.0, Rgba(0x0B, 0x0C, 0x11, 0xFF));
-    p.circle(notch.x + notch.w - 3.5, notch.y + 3.0, 1.3, p.theme.accent);
+    p.round_rect(icon, 8.0, Rgba(0x14, 0x11, 0x24, 0xFF));
+    p.sheen(icon, 8.0, WHITE, 0x30);
+    p.round_rect_stroke(icon, 8.0, 1.0, Rgba(0x8E, 0x5C, 0xFF, 0xC8));
+    // Layered glass cards + dock pill with 3 tiles (matching the Onyx icon).
+    p.round_rect(RectF { x: icon.x + 7.5, y: icon.y + 6.5, w: 15.0, h: 7.0 }, 2.5, Rgba(0x6E, 0x4A, 0xD8, 0x90));
+    p.round_rect(RectF { x: icon.x + 6.5, y: icon.y + 10.5, w: 17.0, h: 7.0 }, 2.5, Rgba(0x88, 0x5E, 0xF8, 0xC0));
+    let dock = RectF { x: icon.x + 5.0, y: icon.y + 16.0, w: 20.0, h: 8.5 };
+    p.round_rect(dock, 4.0, Rgba(0x28, 0x22, 0x46, 0xFF));
+    p.round_rect_stroke(dock, 4.0, 0.7, Rgba(0xB4, 0x8A, 0xFF, 0xB0));
+    for i in 0..3 {
+        p.round_rect(RectF { x: dock.x + 3.0 + i as f32 * 5.2, y: dock.y + 2.5, w: 3.6, h: 3.6 }, 1.0, Rgba(0xD8, 0xC4, 0xFF, 0xE0));
+    }
     let title = TextStyle { size: 14.5, weight: 600, color: WHITE, ..TextStyle::default() };
-    p.text("PixelPerch", RectF { x: 58.0, y: 19.0, w: 160.0, h: 20.0 }, &title);
+    p.text("Onyx", RectF { x: 58.0, y: 19.0, w: 160.0, h: 20.0 }, &title);
     let sub = TextStyle { size: 12.0, color: faint(0x9A), ..TextStyle::default() };
     p.text(tr("Settings"), RectF { x: 58.0, y: 38.0, w: 160.0, h: 16.0 }, &sub);
     widgets::hairline(p, 16.0, 69.0, SIDEBAR_W - 32.0);
@@ -1331,7 +1337,7 @@ fn draw_updates(p: &mut Painter, ptr: &Pointer, r: RectF, status: &Status, hits:
         None => version,
     };
     p.text(&line, RectF { x: r.x + INSET, y: r.y + 40.0, w: r.w - 2.0 * INSET, h: 18.0 }, &st);
-    draw_buttons(p, ptr, r.x + INSET, r.y + 68.0, [(label, hit), (tr("Project page"), Hit::Project), (tr("Support PixelPerch"), Hit::Support)], hits);
+    draw_buttons(p, ptr, r.x + INSET, r.y + 68.0, [(label, hit), (tr("Project page"), Hit::Project), (tr("Support Onyx"), Hit::Support)], hits);
 }
 
 /// What a theme card says: the built-in ones in the current language,
