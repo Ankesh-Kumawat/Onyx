@@ -1,26 +1,26 @@
 <div align="center">
 
-<img src="package/content/Assets/logo.png" width="88" alt="PixelPerch's logo">
+<img src="res/onyx-logo.png" width="88" alt="Onyx's logo">
 
-# PixelPerch
+# Onyx
 
-**A Dynamic Island and a glass dock for Windows 11. One small file, written in Rust.**
+**A Dynamic Island and liquid-glass dock for Windows 11. Pure Rust, ~2 MB, zero WebView.**
 
-[![Latest release](https://img.shields.io/github/v/release/Rover1218/PixelPerch)](https://github.com/Rover1218/PixelPerch/releases/latest)
+> Independently maintained fork of [PixelPerch](https://github.com/Rover1218/PixelPerch) by Rover1218, featuring a redesigned Music panel, custom Settings window, Split Floating Dock, launch bounce animations, and sleek edge volume/brightness OSD sliders.
+
+[![Latest release](https://img.shields.io/github/v/release/Ankesh-Kumawat/PixelPerch)](https://github.com/Ankesh-Kumawat/PixelPerch/releases/latest)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 ![Windows 11](https://img.shields.io/badge/Windows-11-0078D4)
 
-<a href="https://apps.microsoft.com/detail/9P2959VB9726"><img src="https://get.microsoft.com/images/en-us%20dark.svg" width="220" alt="Get it from Microsoft"></a>
-
-### [⬇ Download PixelPerch-Setup.exe](https://github.com/Rover1218/PixelPerch/releases/latest/download/PixelPerch-Setup.exe)
+### [⬇ Download Onyx-Setup.exe](https://github.com/Ankesh-Kumawat/PixelPerch/releases/latest/download/Onyx-Setup.exe)
 
 ![The island opens with music, a reminder is typed, a file is dropped on the shelf, and the pointer goes along the dock](docs/pictures/film.webp)
 
 </div>
 
-PixelPerch sits at the top of your screen as a small pill with the time. Point
+Onyx sits at the top of your screen as a small pill with the time. Point
 at it and it opens: music, search, clipboard history, notes, reminders, quick
-settings and more. If you like, it also replaces the taskbar with a glass dock.
+settings and more. If you like, it also replaces the taskbar with a liquid-glass dock (including an optional 3-pill **Split Dock** layout).
 
 - **Light.** The download is about 2 MB. It usually takes 15 to 40 MB of memory
   and next to no processor time.
@@ -52,7 +52,7 @@ it up to date.
 ### With the setup file
 
 1. Download
-   [PixelPerch-Setup.exe](https://github.com/Rover1218/PixelPerch/releases/latest/download/PixelPerch-Setup.exe)
+   [Onyx-Setup.exe](https://github.com/Ankesh-Kumawat/PixelPerch/releases/latest/download/Onyx-Setup.exe)
    and open it.
 2. Windows may say "Windows protected your PC", because the file isn't signed
    with a paid certificate. Click **More info**, then **Run anyway**.
@@ -61,7 +61,7 @@ it up to date.
    the island. With **No**, everything else still works, and you can allow it
    later in the Notifications tab.
 
-That's all. PixelPerch starts right away, and again each time you sign in. You
+That's all. Onyx starts right away, and again each time you sign in. You
 can switch that off in Settings.
 
 <img src="docs/pictures/setup.png" width="520" alt="The setup window">
