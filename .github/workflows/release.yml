@@ -1,0 +1,51 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Run tests
+        run: cargo test --quiet
+
+      - name: Build release binary
+        run: cargo build --release
+
+      - name: Package release assets
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item target\release\pixelperch.exe dist\Onyx-Setup.exe -Force
+          New-Item -ItemType Directory -Force dist\portable\Onyx | Out-Null
+          Copy-Item target\release\pixelperch.exe dist\portable\Onyx\Onyx.exe -Force
+          Compress-Archive -Path dist\portable\Onyx -DestinationPath dist\Onyx-portable-x64.zip -Force
+          Remove-Item -Recurse -Force dist\portable
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: Onyx ${{ inputs.tag || github.ref_name }}
+          generate_release_notes: true
+          files: |
+            dist/Onyx-Setup.exe
+            dist/Onyx-portable-x64.zip
