@@ -21,6 +21,7 @@ All apps
 All day
 Allow it in Windows Settings › Privacy & security › Notifications
 Alt+Space
+Alternate the song and clock beside the cover
 Always
 Animation speed
 Anime
@@ -33,6 +34,7 @@ Apps show up here once they play something.
 Apps, Windows settings and your files, by name
 Area
 Assistants
+Audio output
 Auto
 Auto-hide
 Automatic
@@ -45,6 +47,7 @@ Bluetooth and devices
 Bluetooth devices
 Bluetooth is off
 Bottom
+Bounce on launch
 Brightness
 Brightness can't be changed on this screen
 Built-in screen
@@ -133,6 +136,7 @@ Drop files here
 Drop pictures, videos or documents here
 Duplicate
 Dynamic Island and dock
+Elastic icon bounce when opening an app
 Empty pill
 End
 End task
@@ -241,6 +245,7 @@ LibreOffice took too long
 Light
 Line on Show desktop
 Links
+Live audio
 Live captions
 Loading controls…
 Location
@@ -384,6 +389,7 @@ Paste link
 Paste on click
 Pause notch
 Paused
+Peak
 Permission wasn't given
 Photos
 Pick an area or a window, from any app
@@ -400,6 +406,8 @@ PixelPerch needs Windows 11.
 PixelPerch's controls on the island, or Windows' quick settings
 PixelPerch's own dock
 Player to follow
+Players
+Playing
 Pop up when Windows' banners are off
 Popup time
 Popups
@@ -450,6 +458,8 @@ Search on the dock
 Search the web for “{}”
 Second screen only
 Secured
+Separate Start, Apps, and Controls into three floating pills
+Session
 Set up
 Setting up
 Settings
@@ -481,6 +491,7 @@ Sound output
 Space
 Space between an island dock and the screen edge
 Speakers
+Split dock
 Start
 Start button
 Start on the dock
@@ -620,7 +631,6 @@ While something plays
 Wi-Fi
 Wi-Fi is off
 Wi-Fi or cable; a click shows how fast it is
-Wider while music plays, with the title and artist beside the cover
 Widgets
 Windows
 Windows Security
@@ -698,17 +708,3 @@ under 1 min
 {}d
 {}h
 {}m
-Start menu
-Pinned apps, recent launches and shortcuts
-PixelPerch Start
-Windows key
-Open PixelPerch Start with the Windows key
-Open All apps first
-Apps launched here this session
-Quick links
-Menu width
-Menu height
-Columns
-File Explorer
-Downloads
-Pinned apps
