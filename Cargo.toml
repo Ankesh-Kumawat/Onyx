@@ -4,7 +4,7 @@ version = "1.0.0"
 authors = ["Ankesh-Kumawat"]
 description = "Onyx — Dynamic Island notch and liquid-glass dock for Windows 11 (forked from PixelPerch)"
 license = "MIT"
-repository = "https://github.com/Ankesh-Kumawat/PixelPerch"
+repository = "https://github.com/Ankesh-Kumawat/Onyx"
 edition = "2024"
 
 [dependencies]

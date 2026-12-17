@@ -8,11 +8,11 @@
 
 > Independently maintained fork of [PixelPerch](https://github.com/Rover1218/PixelPerch) by Rover1218, featuring a redesigned Music panel, custom Settings window, Split Floating Dock, launch bounce animations, and sleek edge volume/brightness OSD sliders.
 
-[![Latest release](https://img.shields.io/github/v/release/Ankesh-Kumawat/PixelPerch)](https://github.com/Ankesh-Kumawat/PixelPerch/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/Ankesh-Kumawat/PixelPerch)](https://github.com/Ankesh-Kumawat/Onyx/releases/latest)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 ![Windows 11](https://img.shields.io/badge/Windows-11-0078D4)
 
-### [⬇ Download Onyx-Setup.exe](https://github.com/Ankesh-Kumawat/PixelPerch/releases/latest/download/Onyx-Setup.exe)
+### [⬇ Download Onyx-Setup.exe](https://github.com/Ankesh-Kumawat/Onyx/releases/latest/download/Onyx-Setup.exe)
 
 ![The island opens with music, a reminder is typed, a file is dropped on the shelf, and the pointer goes along the dock](docs/pictures/film.webp)
 
@@ -52,7 +52,7 @@ it up to date.
 ### With the setup file
 
 1. Download
-   [Onyx-Setup.exe](https://github.com/Ankesh-Kumawat/PixelPerch/releases/latest/download/Onyx-Setup.exe)
+   [Onyx-Setup.exe](https://github.com/Ankesh-Kumawat/Onyx/releases/latest/download/Onyx-Setup.exe)
    and open it.
 2. Windows may say "Windows protected your PC", because the file isn't signed
    with a paid certificate. Click **More info**, then **Run anyway**.
