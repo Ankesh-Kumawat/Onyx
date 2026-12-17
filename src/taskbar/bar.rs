@@ -570,11 +570,10 @@ impl Bar {
         Ok(())
     }
 
-    /// A tucked dock's strip goes above other topmost windows again: one of
-    /// them over it would take the pointer that calls the dock.
-    pub fn raise_strip(&self) {
+    /// Keeps the dock (or its tucked edge strip) above other topmost windows.
+    pub fn raise(&self) {
         // Never over a game that holds the screen: it would minimise (#37).
-        if self.hiding.place() == Place::Tucked && !crate::monitors::game_holds_screen() {
+        if self.hiding.place() != Place::Gone && !crate::monitors::game_holds_screen() {
             unsafe {
                 let _ = SetWindowPos(self.hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
             }

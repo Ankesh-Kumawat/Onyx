@@ -14,14 +14,14 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture, TM
 use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::{
     GetCursorPos, HWND_TOPMOST, KillTimer, PostMessageW, RegisterWindowMessageW, SW_HIDE, SW_SHOWNOACTIVATE,
-    SPI_SETDESKWALLPAPER, SW_SHOWNORMAL, SWP_NOACTIVATE, SetTimer, SetWindowPos, ShowWindow, WM_CAPTURECHANGED, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_SETTINGCHANGE, WM_LBUTTONDOWN,
+    SPI_SETDESKWALLPAPER, SW_SHOWNORMAL, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetTimer, SetWindowPos, ShowWindow, WM_CAPTURECHANGED, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_SETTINGCHANGE, WM_LBUTTONDOWN,
     WM_LBUTTONUP,
     WM_CHAR, WM_CLIPBOARDUPDATE, WM_CLOSE, WM_HOTKEY, WM_KEYDOWN, WM_MOUSEMOVE, WM_SYSCHAR, WM_SYSKEYUP, WM_MOUSEWHEEL, WM_MOUSEHWHEEL, WM_RBUTTONUP, WM_TIMER,
 };
 use windows::core::{HSTRING, Result, w};
 
 use crate::i18n::{tr, trf};
-use crate::config::{self, Config, ConfigHolder, Dodge, FollowMode};
+use crate::config::{self, Config, ConfigHolder, FollowMode};
 use crate::events::{
     AppEvent, EventSender, WM_APP_ANIM_DONE, WM_APP_EVENT, WM_APP_FOREGROUND, WM_APP_PICKER, WM_APP_PREVIEW, WM_APP_QUIT, WM_APP_SHOW, WM_APP_TRAY,
 };
@@ -1469,9 +1469,21 @@ impl App {
         unsafe {
             let _ = ShowWindow(self.hwnd(), if show { SW_SHOWNOACTIVATE } else { SW_HIDE });
         }
+        if show {
+            self.raise_topmost();
+        }
         self.set_polling(show);
         for p in self.panels.iter_mut() {
             p.on_visibility(show);
+        }
+    }
+
+    /// Re-asserts HWND_TOPMOST so newly opened or topmost apps never cover the island.
+    fn raise_topmost(&self) {
+        if !self.paused && self.presence != Presence::Hidden {
+            unsafe {
+                let _ = SetWindowPos(self.hwnd(), Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            }
         }
     }
 
@@ -1507,14 +1519,9 @@ impl App {
         crate::shelf::drop::set_tabs(has(PanelId::Shelf), has(PanelId::Tools));
     }
 
-    /// Foreground hooks run only when something depends on them.
+    /// Foreground hooks run so the island stays topmost and tracks fullscreen/maximized apps.
     fn update_foreground_watch(&self) {
-        let i = &self.cfg.current.island;
-        if i.hide_in_fullscreen || i.dodge != Dodge::Off || taskbar::enabled() {
-            foreground::start(self.hwnd());
-        } else {
-            foreground::stop();
-        }
+        foreground::start(self.hwnd());
     }
 
     fn compute_presence(&self) -> Presence {
@@ -1527,6 +1534,7 @@ impl App {
     fn on_foreground(&mut self) {
         let new = self.compute_presence();
         if new == self.presence {
+            self.raise_topmost();
             return;
         }
         let was_hidden = self.presence == Presence::Hidden;
