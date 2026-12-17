@@ -24,6 +24,7 @@ Alt+Space	Alt+Space
 Alternate the song and clock beside the cover	在封面旁轮流显示歌曲和时钟
 Always	始终
 Animation speed	动画速度
+Animations & Size	动画与大小
 Anime	动漫
 App	应用
 Appearance	外观
@@ -37,6 +38,7 @@ Assistants	助手
 Audio output	音频输出
 Auto	自动
 Auto-hide	自动隐藏
+Auto-hide & Windows	自动隐藏与窗口
 Automatic	自动
 Background	背景
 Battery opens	单击电池时打开
@@ -52,6 +54,7 @@ Brightness	亮度
 Brightness can't be changed on this screen	无法更改此屏幕的亮度
 Built-in screen	内置屏幕
 Busy	忙碌
+Buttons & Indicators	按钮与指示器
 CPU	CPU
 Calendar	日历
 Calm	舒缓
@@ -106,6 +109,7 @@ Copy text, links, pictures or files and they show up here	复制文本、链接�
 Copy the ICS link, then press Paste link.	复制 ICS 链接，然后按“粘贴链接”。
 Copy the link, then press Paste link.	复制链接，然后按“粘贴链接”。
 Copy “Secret address in iCal format”, then press Paste link.	复制“iCal 格式的私密地址”，然后按“粘贴链接”。
+Corners & Spacing	圆角与间距
 Couldn't be opened	无法打开
 Couldn't keep a copy of your own wallpaper, so nothing was changed	无法保留你自己的壁纸副本，因此未做任何更改
 Couldn't save the picture	无法保存图片
@@ -124,6 +128,7 @@ Default apps	默认应用
 Delete it?	删除？
 Delete settings and history too	同时删除设置和历史记录
 Desktop PCs only	仅台式电脑
+Dimensions	尺寸
 Disconnect	断开连接
 Display	屏幕
 Down and up beside the icon, every second	在图标旁显示下载和上传速度，每秒更新
@@ -202,6 +207,7 @@ How thick the line is over maximised windows	窗口最大化时细线的粗细
 Icon size	图标大小
 Icon zoom	图标放大
 Icons grow under the pointer	指针下方的图标会放大
+Idle & Music	空闲与音乐
 Images	图片
 In Explorer and on the desktop; arrow keys go on, Space or Esc closes	在文件资源管理器和桌面中；方向键切换，空格键或 Esc 关闭
 In {} days	{} 天后
@@ -214,6 +220,7 @@ Installing…	正在安装…
 Into Word it needs Office or LibreOffice	转换为 Word 需要 Office 或 LibreOffice
 Into another format	转为其他格式
 Island	灵动岛
+Island Visibility	显示设置
 Island in the music's colour	灵动岛随音乐变色
 It couldn't be put in that folder: {}	无法放入该文件夹：{}
 It couldn't be saved	无法保存
@@ -237,6 +244,7 @@ Language	语言
 Language and region	语言和区域
 Last: {}	上次：{}
 Last: {} · {}	上次：{} · {}
+Layout & Position	布局与位置
 Left	左侧
 Length	长度
 LibreOffice couldn't convert that file	LibreOffice 无法转换该文件
@@ -283,6 +291,7 @@ More files	更多文件
 Mostly clear	大部晴朗
 Mouse	鼠标
 Move	移动
+Multi-Monitor	多显示器
 Multitasking	多任务处理
 Music	音乐
 Muted	已静音
@@ -497,6 +506,7 @@ Start button	开始按钮
 Start on the dock	在程序坞上显示“开始”
 Start settings	“开始”设置
 Start with Windows	随 Windows 启动
+Startup & Updates	启动与更新
 Startup apps	启动应用
 Startup, updates and where the island shows	启动、更新和灵动岛显示位置
 Sticky keys	粘滞键

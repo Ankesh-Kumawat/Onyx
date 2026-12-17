@@ -24,6 +24,7 @@ Alt+Space	Alt+Space
 Alternate the song and clock beside the cover	कवर के बगल में गाना और घड़ी बारी-बारी दिखाएँ
 Always	हमेशा
 Animation speed	एनिमेशन गति
+Animations & Size	एनीमेशन और आकार
 Anime	एनीमे
 App	ऐप
 Appearance	रूप
@@ -37,6 +38,7 @@ Assistants	असिस्टेंट
 Audio output	ऑडियो आउटपुट
 Auto	स्वतः
 Auto-hide	स्वतः छिपाएँ
+Auto-hide & Windows	ऑटो-हाइड और विंडो
 Automatic	अपने-आप
 Background	पृष्ठभूमि
 Battery opens	बैटरी क्लिक पर खुले
@@ -52,6 +54,7 @@ Brightness	चमक
 Brightness can't be changed on this screen	इस स्क्रीन पर चमक नहीं बदली जा सकती
 Built-in screen	बिल्ट-इन स्क्रीन
 Busy	व्यस्त
+Buttons & Indicators	बटन और संकेतक
 CPU	CPU
 Calendar	कैलेंडर
 Calm	शांत
@@ -106,6 +109,7 @@ Copy text, links, pictures or files and they show up here	टेक्स्ट,
 Copy the ICS link, then press Paste link.	ICS लिंक कॉपी करें, फिर लिंक पेस्ट करें दबाएँ।
 Copy the link, then press Paste link.	लिंक कॉपी करें, फिर लिंक पेस्ट करें दबाएँ।
 Copy “Secret address in iCal format”, then press Paste link.	“Secret address in iCal format” कॉपी करें, फिर लिंक पेस्ट करें दबाएँ।
+Corners & Spacing	कोने और दूरी
 Couldn't be opened	खोला नहीं जा सका
 Couldn't keep a copy of your own wallpaper, so nothing was changed	आपके अपने वॉलपेपर की कॉपी नहीं रखी जा सकी, इसलिए कुछ नहीं बदला गया
 Couldn't save the picture	चित्र सहेजा नहीं जा सका
@@ -124,6 +128,7 @@ Default apps	डिफ़ॉल्ट ऐप्स
 Delete it?	हटाएँ?
 Delete settings and history too	सेटिंग्स और इतिहास भी हटाएँ
 Desktop PCs only	सिर्फ़ डेस्कटॉप PC
+Dimensions	आकार
 Disconnect	डिस्कनेक्ट करें
 Display	डिस्प्ले
 Down and up beside the icon, every second	आइकन के पास डाउनलोड और अपलोड, हर सेकंड
@@ -202,6 +207,7 @@ How thick the line is over maximised windows	अधिकतम विंडो 
 Icon size	आइकन का आकार
 Icon zoom	आइकन ज़ूम
 Icons grow under the pointer	पॉइंटर के नीचे आइकन बड़े होते हैं
+Idle & Music	आइडल और संगीत
 Images	चित्र
 In Explorer and on the desktop; arrow keys go on, Space or Esc closes	Explorer और डेस्कटॉप में; तीर कुंजियों से आगे बढ़ें, Space या Esc से बंद करें
 In {} days	{} दिन में
@@ -214,6 +220,7 @@ Installing…	इंस्टॉल हो रहा है…
 Into Word it needs Office or LibreOffice	Word में बदलने के लिए Office या LibreOffice चाहिए
 Into another format	दूसरे फ़ॉर्मेट में
 Island	आइलैंड
+Island Visibility	आइलैंड दृश्यता
 Island in the music's colour	संगीत के रंग में आइलैंड
 It couldn't be put in that folder: {}	उस फ़ोल्डर में नहीं रखा जा सका: {}
 It couldn't be saved	सहेजा नहीं जा सका
@@ -237,6 +244,7 @@ Language	भाषा
 Language and region	भाषा और क्षेत्र
 Last: {}	पिछला: {}
 Last: {} · {}	पिछला: {} · {}
+Layout & Position	लेआउट और स्थान
 Left	बाएँ
 Length	लंबाई
 LibreOffice couldn't convert that file	LibreOffice वह फ़ाइल कन्वर्ट नहीं कर सका
@@ -283,6 +291,7 @@ More files	अधिक फ़ाइलें
 Mostly clear	अधिकतर साफ़
 Mouse	माउस
 Move	ले जाएँ
+Multi-Monitor	मल्टी-मॉनिटर
 Multitasking	मल्टीटास्किंग
 Music	संगीत
 Muted	म्यूट
@@ -497,6 +506,7 @@ Start button	स्टार्ट बटन
 Start on the dock	डॉक पर Start
 Start settings	प्रारंभ सेटिंग्स
 Start with Windows	Windows के साथ प्रारंभ करें
+Startup & Updates	स्टार्टअप और अपडेट
 Startup apps	स्टार्टअप ऐप्स
 Startup, updates and where the island shows	स्टार्टअप, अपडेट और आइलैंड कहाँ दिखे
 Sticky keys	स्टिकी कुंजियाँ

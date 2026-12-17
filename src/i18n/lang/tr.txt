@@ -24,6 +24,7 @@ Alt+Space	Alt+Space
 Alternate the song and clock beside the cover	Kapağın yanında şarkıyı ve saati dönüşümlü göster
 Always	Her zaman
 Animation speed	Animasyon hızı
+Animations & Size	Animasyonlar ve Boyut
 Anime	Anime
 App	Uygulama
 Appearance	Görünüm
@@ -37,6 +38,7 @@ Assistants	Asistanlar
 Audio output	Ses çıkışı
 Auto	Otomatik
 Auto-hide	Otomatik gizle
+Auto-hide & Windows	Gizleme ve Pencereler
 Automatic	Otomatik
 Background	Arka plan
 Battery opens	Pil simgesi şunu açar
@@ -52,6 +54,7 @@ Brightness	Parlaklık
 Brightness can't be changed on this screen	Bu ekranda parlaklık değiştirilemez
 Built-in screen	Dahili ekran
 Busy	Meşgul
+Buttons & Indicators	Düğmeler ve Göstergeler
 CPU	CPU
 Calendar	Takvim
 Calm	Sakin
@@ -106,6 +109,7 @@ Copy text, links, pictures or files and they show up here	Metin, bağlantı, res
 Copy the ICS link, then press Paste link.	ICS bağlantısını kopyalayıp “Bağlantıyı yapıştır” düğmesine basın.
 Copy the link, then press Paste link.	Bağlantıyı kopyalayıp “Bağlantıyı yapıştır” düğmesine basın.
 Copy “Secret address in iCal format”, then press Paste link.	“iCal biçimindeki gizli adres”i kopyalayıp “Bağlantıyı yapıştır” düğmesine basın.
+Corners & Spacing	Köşeler ve Boşluk
 Couldn't be opened	Açılamadı
 Couldn't keep a copy of your own wallpaper, so nothing was changed	Kendi duvar kağıdınızın kopyası saklanamadı, bu yüzden hiçbir şey değiştirilmedi
 Couldn't save the picture	Resim kaydedilemedi
@@ -124,6 +128,7 @@ Default apps	Varsayılan uygulamalar
 Delete it?	Silinsin mi?
 Delete settings and history too	Ayarları ve geçmişi de sil
 Desktop PCs only	Yalnızca masaüstü bilgisayarlar
+Dimensions	Boyutlar
 Disconnect	Bağlantıyı kes
 Display	Ekran
 Down and up beside the icon, every second	İndirme ve yükleme hızları simgenin yanında her saniye güncellenir
@@ -202,6 +207,7 @@ How thick the line is over maximised windows	Ekranı kaplayan pencerelerin üst�
 Icon size	Simge boyutu
 Icon zoom	Simge yakınlaştırma
 Icons grow under the pointer	Simgeler işaretçinin altında büyür
+Idle & Music	Boşta ve Müzik
 Images	Resimler
 In Explorer and on the desktop; arrow keys go on, Space or Esc closes	Dosya Gezgini'nde ve masaüstünde; ok tuşlarıyla ilerlenir, Space veya Esc kapatır
 In {} days	{} gün sonra
@@ -214,6 +220,7 @@ Installing…	Yükleniyor…
 Into Word it needs Office or LibreOffice	Word'e dönüştürmek için Office veya LibreOffice gerekir
 Into another format	Başka bir biçime
 Island	Ada
+Island Visibility	Görünürlük
 Island in the music's colour	Müziğin renginde ada
 It couldn't be put in that folder: {}	O klasöre konamadı: {}
 It couldn't be saved	Kaydedilemedi
@@ -237,6 +244,7 @@ Language	Dil
 Language and region	Dil ve bölge
 Last: {}	Son çalan: {}
 Last: {} · {}	Son çalan: {} · {}
+Layout & Position	Düzen ve Konum
 Left	Sol
 Length	Uzunluk
 LibreOffice couldn't convert that file	LibreOffice bu dosyayı dönüştüremedi
@@ -283,6 +291,7 @@ More files	Diğer dosyalar
 Mostly clear	Çoğunlukla açık
 Mouse	Fare
 Move	Taşı
+Multi-Monitor	Çoklu Ekran
 Multitasking	Çoklu görev
 Music	Müzik
 Muted	Sessiz
@@ -497,6 +506,7 @@ Start button	Başlat düğmesi
 Start on the dock	Dock'ta Başlat
 Start settings	Başlat ayarları
 Start with Windows	Windows ile başlat
+Startup & Updates	Başlangıç ve Güncellemeler
 Startup apps	Başlangıç uygulamaları
 Startup, updates and where the island shows	Başlangıç, güncellemeler ve adanın görüneceği yer
 Sticky keys	Yapışkan Tuşlar

@@ -24,6 +24,7 @@ Alt+Space	Alt+Пробел
 Alternate the song and clock beside the cover	Чередовать трек и часы рядом с обложкой
 Always	Всегда
 Animation speed	Скорость анимации
+Animations & Size	Анимация и размер
 Anime	Аниме
 App	Приложение
 Appearance	Внешний вид
@@ -37,6 +38,7 @@ Assistants	Ассистенты
 Audio output	Аудиовыход
 Auto	Авто
 Auto-hide	Автоскрытие
+Auto-hide & Windows	Скрытие и окна
 Automatic	Автоматически
 Background	Фон
 Battery opens	Щелчок по батарее открывает
@@ -52,6 +54,7 @@ Brightness	Яркость
 Brightness can't be changed on this screen	Яркость этого экрана нельзя изменить
 Built-in screen	Встроенный экран
 Busy	Занят
+Buttons & Indicators	Кнопки и индикаторы
 CPU	ЦП
 Calendar	Календарь
 Calm	Спокойная
@@ -106,6 +109,7 @@ Copy text, links, pictures or files and they show up here	Скопируйте �
 Copy the ICS link, then press Paste link.	Скопируйте ссылку ICS и нажмите «Вставить ссылку».
 Copy the link, then press Paste link.	Скопируйте ссылку и нажмите «Вставить ссылку».
 Copy “Secret address in iCal format”, then press Paste link.	Скопируйте «Закрытый адрес в формате iCal» и нажмите «Вставить ссылку».
+Corners & Spacing	Углы и отступы
 Couldn't be opened	Не удалось открыть
 Couldn't keep a copy of your own wallpaper, so nothing was changed	Не удалось сохранить копию ваших обоев, поэтому ничего не изменено
 Couldn't save the picture	Не удалось сохранить изображение
@@ -124,6 +128,7 @@ Default apps	Приложения по умолчанию
 Delete it?	Удалить?
 Delete settings and history too	Также удалить параметры и журнал
 Desktop PCs only	Только настольные ПК
+Dimensions	Размеры
 Disconnect	Отключиться
 Display	Дисплей
 Down and up beside the icon, every second	Загрузка и отдача рядом со значком, каждую секунду
@@ -202,6 +207,7 @@ How thick the line is over maximised windows	Толщина линии над р
 Icon size	Размер значков
 Icon zoom	Увеличение значков
 Icons grow under the pointer	Значки увеличиваются под указателем
+Idle & Music	Покой и музыка
 Images	Изображения
 In Explorer and on the desktop; arrow keys go on, Space or Esc closes	В проводнике и на рабочем столе; стрелки — дальше, Пробел или Esc — закрыть
 In {} days	Через {} дн.
@@ -214,6 +220,7 @@ Installing…	Установка…
 Into Word it needs Office or LibreOffice	Для Word нужен Office или LibreOffice
 Into another format	В другой формат
 Island	Остров
+Island Visibility	Видимость
 Island in the music's colour	Остров в цвет музыки
 It couldn't be put in that folder: {}	Не удалось поместить в эту папку: {}
 It couldn't be saved	Не удалось сохранить
@@ -237,6 +244,7 @@ Language	Язык
 Language and region	Язык и регион
 Last: {}	Последнее: {}
 Last: {} · {}	Последнее: {} · {}
+Layout & Position	Макет и расположение
 Left	Слева
 Length	Длина
 LibreOffice couldn't convert that file	LibreOffice не удалось преобразовать этот файл
@@ -283,6 +291,7 @@ More files	Другие файлы
 Mostly clear	Преимущественно ясно
 Mouse	Мышь
 Move	Переместить
+Multi-Monitor	Несколько экранов
 Multitasking	Многозадачность
 Music	Музыка
 Muted	Без звука
@@ -497,6 +506,7 @@ Start button	Кнопка «Пуск»
 Start on the dock	«Пуск» на доке
 Start settings	Параметры меню «Пуск»
 Start with Windows	Запускать вместе с Windows
+Startup & Updates	Запуск и обновления
 Startup apps	Автозагрузка
 Startup, updates and where the island shows	Запуск, обновления и где показывается остров
 Sticky keys	Залипание клавиш

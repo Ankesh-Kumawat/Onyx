@@ -24,6 +24,7 @@ Alt+Space
 Alternate the song and clock beside the cover
 Always
 Animation speed
+Animations & Size
 Anime
 App
 Appearance
@@ -37,6 +38,7 @@ Assistants
 Audio output
 Auto
 Auto-hide
+Auto-hide & Windows
 Automatic
 Background
 Battery opens
@@ -52,6 +54,7 @@ Brightness
 Brightness can't be changed on this screen
 Built-in screen
 Busy
+Buttons & Indicators
 CPU
 Calendar
 Calm
@@ -106,6 +109,7 @@ Copy text, links, pictures or files and they show up here
 Copy the ICS link, then press Paste link.
 Copy the link, then press Paste link.
 Copy “Secret address in iCal format”, then press Paste link.
+Corners & Spacing
 Couldn't be opened
 Couldn't keep a copy of your own wallpaper, so nothing was changed
 Couldn't save the picture
@@ -124,6 +128,7 @@ Default apps
 Delete it?
 Delete settings and history too
 Desktop PCs only
+Dimensions
 Disconnect
 Display
 Down and up beside the icon, every second
@@ -202,6 +207,7 @@ How thick the line is over maximised windows
 Icon size
 Icon zoom
 Icons grow under the pointer
+Idle & Music
 Images
 In Explorer and on the desktop; arrow keys go on, Space or Esc closes
 In {} days
@@ -214,6 +220,7 @@ Installing…
 Into Word it needs Office or LibreOffice
 Into another format
 Island
+Island Visibility
 Island in the music's colour
 It couldn't be put in that folder: {}
 It couldn't be saved
@@ -237,6 +244,7 @@ Language
 Language and region
 Last: {}
 Last: {} · {}
+Layout & Position
 Left
 Length
 LibreOffice couldn't convert that file
@@ -283,6 +291,7 @@ More files
 Mostly clear
 Mouse
 Move
+Multi-Monitor
 Multitasking
 Music
 Muted
@@ -497,6 +506,7 @@ Start button
 Start on the dock
 Start settings
 Start with Windows
+Startup & Updates
 Startup apps
 Startup, updates and where the island shows
 Sticky keys

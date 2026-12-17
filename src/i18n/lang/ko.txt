@@ -24,6 +24,7 @@ Alt+Space	Alt+Space
 Alternate the song and clock beside the cover	앨범 커버 옆에 곡과 시계를 번갈아 표시
 Always	항상
 Animation speed	애니메이션 속도
+Animations & Size	애니메이션 및 크기
 Anime	애니
 App	앱
 Appearance	외관
@@ -37,6 +38,7 @@ Assistants	어시스턴트
 Audio output	오디오 출력
 Auto	자동
 Auto-hide	자동 숨기기
+Auto-hide & Windows	자동 숨김 및 창
 Automatic	자동
 Background	배경
 Battery opens	배터리 클릭 시
@@ -52,6 +54,7 @@ Brightness	밝기
 Brightness can't be changed on this screen	이 화면에서는 밝기를 변경할 수 없습니다
 Built-in screen	내장 화면
 Busy	바쁨
+Buttons & Indicators	버튼 및 표시기
 CPU	CPU
 Calendar	캘린더
 Calm	차분함
@@ -106,6 +109,7 @@ Copy text, links, pictures or files and they show up here	텍스트, 링크, 사
 Copy the ICS link, then press Paste link.	ICS 링크를 복사한 다음 링크 붙여넣기를 누르세요.
 Copy the link, then press Paste link.	링크를 복사한 다음 링크 붙여넣기를 누르세요.
 Copy “Secret address in iCal format”, then press Paste link.	“iCal 형식의 비공개 주소”를 복사한 다음 링크 붙여넣기를 누르세요.
+Corners & Spacing	모서리 및 여백
 Couldn't be opened	열 수 없음
 Couldn't keep a copy of your own wallpaper, so nothing was changed	현재 배경 화면의 사본을 보관할 수 없어 아무것도 변경하지 않았습니다
 Couldn't save the picture	사진을 저장할 수 없습니다
@@ -124,6 +128,7 @@ Default apps	기본 앱
 Delete it?	삭제할까요?
 Delete settings and history too	설정과 기록도 삭제
 Desktop PCs only	데스크톱 PC만
+Dimensions	크기
 Disconnect	연결 끊기
 Display	디스플레이
 Down and up beside the icon, every second	아이콘 옆에 다운로드와 업로드를 매초 표시
@@ -202,6 +207,7 @@ How thick the line is over maximised windows	최대화된 창 위에 표시되�
 Icon size	아이콘 크기
 Icon zoom	아이콘 확대
 Icons grow under the pointer	포인터 아래의 아이콘이 커집니다
+Idle & Music	대기 및 음악
 Images	이미지
 In Explorer and on the desktop; arrow keys go on, Space or Esc closes	파일 탐색기와 바탕 화면에서 사용, 화살표 키로 이동, Space 또는 Esc로 닫기
 In {} days	{}일 후
@@ -214,6 +220,7 @@ Installing…	설치 중…
 Into Word it needs Office or LibreOffice	Word로 변환하려면 Office 또는 LibreOffice가 필요합니다
 Into another format	다른 형식으로
 Island	아일랜드
+Island Visibility	표시 설정
 Island in the music's colour	음악 색상의 아일랜드
 It couldn't be put in that folder: {}	해당 폴더에 넣을 수 없습니다: {}
 It couldn't be saved	저장할 수 없습니다
@@ -237,6 +244,7 @@ Language	언어
 Language and region	언어 및 지역
 Last: {}	마지막: {}
 Last: {} · {}	마지막: {} · {}
+Layout & Position	레이아웃 및 위치
 Left	왼쪽
 Length	길이
 LibreOffice couldn't convert that file	LibreOffice에서 이 파일을 변환할 수 없습니다
@@ -283,6 +291,7 @@ More files	파일 더 보기
 Mostly clear	대체로 맑음
 Mouse	마우스
 Move	이동
+Multi-Monitor	다중 모니터
 Multitasking	멀티태스킹
 Music	음악
 Muted	음소거됨
@@ -497,6 +506,7 @@ Start button	시작 단추
 Start on the dock	독에 시작 단추
 Start settings	시작 설정
 Start with Windows	Windows와 함께 시작
+Startup & Updates	시작 및 업데이트
 Startup apps	시작 앱
 Startup, updates and where the island shows	시작, 업데이트, 아일랜드 표시 위치
 Sticky keys	고정 키

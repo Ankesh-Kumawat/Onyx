@@ -24,6 +24,7 @@ Alt+Space	Alt+Espaço
 Alternate the song and clock beside the cover	Alternar a música e o relógio ao lado da capa
 Always	Sempre
 Animation speed	Velocidade da animação
+Animations & Size	Animações e tamanho
 Anime	Anime
 App	Aplicativo
 Appearance	Aparência
@@ -37,6 +38,7 @@ Assistants	Assistentes
 Audio output	Saída de áudio
 Auto	Automático
 Auto-hide	Ocultar automaticamente
+Auto-hide & Windows	Ocultar e janelas
 Automatic	Automático
 Background	Tela de fundo
 Battery opens	A bateria abre
@@ -52,6 +54,7 @@ Brightness	Brilho
 Brightness can't be changed on this screen	Não é possível mudar o brilho desta tela
 Built-in screen	Tela integrada
 Busy	Ocupado
+Buttons & Indicators	Botões e indicadores
 CPU	CPU
 Calendar	Calendário
 Calm	Calma
@@ -106,6 +109,7 @@ Copy text, links, pictures or files and they show up here	Copie textos, links, i
 Copy the ICS link, then press Paste link.	Copie o link ICS e pressione Colar link.
 Copy the link, then press Paste link.	Copie o link e pressione Colar link.
 Copy “Secret address in iCal format”, then press Paste link.	Copie “Endereço secreto no formato iCal” e pressione Colar link.
+Corners & Spacing	Cantos e espaçamento
 Couldn't be opened	Não foi possível abrir
 Couldn't keep a copy of your own wallpaper, so nothing was changed	Não foi possível guardar uma cópia do seu papel de parede, então nada foi alterado
 Couldn't save the picture	Não foi possível salvar a imagem
@@ -124,6 +128,7 @@ Default apps	Aplicativos padrão
 Delete it?	Excluir?
 Delete settings and history too	Excluir também configurações e histórico
 Desktop PCs only	Só PCs de mesa
+Dimensions	Dimensões
 Disconnect	Desconectar
 Display	Tela
 Down and up beside the icon, every second	Download e upload ao lado do ícone, a cada segundo
@@ -202,6 +207,7 @@ How thick the line is over maximised windows	A espessura da linha sobre janelas 
 Icon size	Tamanho dos ícones
 Icon zoom	Zoom dos ícones
 Icons grow under the pointer	Os ícones crescem sob o ponteiro
+Idle & Music	Repouso e música
 Images	Imagens
 In Explorer and on the desktop; arrow keys go on, Space or Esc closes	No Explorador e na área de trabalho; as setas avançam, Espaço ou Esc fecha
 In {} days	Em {} dias
@@ -214,6 +220,7 @@ Installing…	Instalando…
 Into Word it needs Office or LibreOffice	Para Word, precisa do Office ou LibreOffice
 Into another format	Para outro formato
 Island	Ilha
+Island Visibility	Visibilidade
 Island in the music's colour	Ilha na cor da música
 It couldn't be put in that folder: {}	Não foi possível colocar nessa pasta: {}
 It couldn't be saved	Não foi possível salvar
@@ -237,6 +244,7 @@ Language	Idioma
 Language and region	Idioma e região
 Last: {}	Última: {}
 Last: {} · {}	Última: {} · {}
+Layout & Position	Layout e posição
 Left	Esquerda
 Length	Comprimento
 LibreOffice couldn't convert that file	O LibreOffice não conseguiu converter esse arquivo
@@ -283,6 +291,7 @@ More files	Mais arquivos
 Mostly clear	Céu quase limpo
 Mouse	Mouse
 Move	Mover
+Multi-Monitor	Múltiplos monitores
 Multitasking	Multitarefa
 Music	Música
 Muted	Mudo
@@ -497,6 +506,7 @@ Start button	Botão Iniciar
 Start on the dock	Iniciar no dock
 Start settings	Configurações de Iniciar
 Start with Windows	Iniciar com o Windows
+Startup & Updates	Inicialização e atualizações
 Startup apps	Aplicativos de inicialização
 Startup, updates and where the island shows	Inicialização, atualizações e onde a ilha aparece
 Sticky keys	Teclas de aderência

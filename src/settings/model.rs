@@ -59,12 +59,19 @@ pub struct Row {
     pub control: Control,
     /// Starts a new card, apart from the rows above.
     pub apart: bool,
+    /// Optional section heading drawn above this card.
+    pub section: &'static str,
 }
 
 impl Row {
     /// The same row, at the top of a card of its own.
     fn apart(self) -> Row {
         Row { apart: true, ..self }
+    }
+
+    /// Starts a new card with a section heading above it.
+    fn section(self, title: &'static str) -> Row {
+        Row { apart: true, section: title, ..self }
     }
 }
 
@@ -103,7 +110,7 @@ pub struct Page {
 }
 
 fn row(label: &'static str, desc: &'static str, control: Control) -> Row {
-    Row { label, desc, control, apart: false }
+    Row { label, desc, control, apart: false, section: "" }
 }
 
 /// Which rows share a card: a block control has one to itself, the tabs
@@ -141,7 +148,7 @@ pub fn pages() -> Vec<Page> {
             subtitle: k!("Startup, updates and where the island shows"),
             colour: Rgba(0x8A, 0x8F, 0x98, 0xFF),
             rows: vec![
-                row(k!("Start with Windows"), k!("Open Onyx when you sign in"), toggle("general", "start_with_windows", |c| c.general.start_with_windows)),
+                row(k!("Start with Windows"), k!("Open Onyx when you sign in"), toggle("general", "start_with_windows", |c| c.general.start_with_windows)).section(k!("Startup & Updates")),
                 row(k!("Look for updates"), k!("On GitHub, every 10 minutes; they are installed when you say so"), toggle("general", "updates", |c| c.general.updates)),
                 row(
                     k!("Show tray icon"),
@@ -160,7 +167,7 @@ pub fn pages() -> Vec<Page> {
                             _ => "follow",
                         },
                     },
-                ).apart(),
+                ).section(k!("Island Visibility")),
                 row(k!("Hide in fullscreen"), k!("Games and videos get the whole screen"), toggle("island", "hide_in_fullscreen", |c| c.island.hide_in_fullscreen)),
                 row(
                     k!("Over maximised windows"),
@@ -187,7 +194,7 @@ pub fn pages() -> Vec<Page> {
                             Idle::Pill => "pill",
                         },
                     },
-                ).apart(),
+                ).section(k!("Idle & Music")),
                 row(
                     k!("Thin line while music plays"),
                     k!("The closed island stays a thin line; hover it to see the music"),
@@ -198,7 +205,7 @@ pub fn pages() -> Vec<Page> {
                     k!("Alternate the song and clock beside the cover"),
                     toggle("island", "music_title", |c| c.island.music_title),
                 ),
-                row(k!("Language"), k!("Of the words in the island, the dock and Settings"), Control::Language),
+                row(k!("Language"), k!("Of the words in the island, the dock and Settings"), Control::Language).section(k!("Language")),
             ],
         },
         Page {
@@ -219,11 +226,11 @@ pub fn pages() -> Vec<Page> {
                         get: |c| if c.island.shape == Shape::Hanging { "hanging" } else { "floating" },
                     },
                 ),
-                row(k!("Closed width"), "", slider("island", "collapsed_w", 140.0, 320.0, 2.0, "", |c| c.island.collapsed_w)).apart(),
+                row(k!("Closed width"), "", slider("island", "collapsed_w", 140.0, 320.0, 2.0, "", |c| c.island.collapsed_w)).section(k!("Dimensions")),
                 row(k!("Closed height"), "", slider("island", "collapsed_h", 26.0, 44.0, 1.0, "", |c| c.island.collapsed_h)),
                 row(k!("Open width"), "", slider("island", "expanded_w", OPEN_WIDTH_MIN, 800.0, 10.0, "", |c| c.island.expanded_w)),
                 row(k!("Open height"), "", slider("island", "expanded_h", 200.0, 400.0, 10.0, "", |c| c.island.expanded_h)),
-                row(k!("Closed corners"), "", slider("island", "radius_collapsed", 4.0, 22.0, 1.0, "", |c| c.island.radius_collapsed)).apart(),
+                row(k!("Closed corners"), "", slider("island", "radius_collapsed", 4.0, 22.0, 1.0, "", |c| c.island.radius_collapsed)).section(k!("Corners & Spacing")),
                 row(k!("Open corners"), "", slider("island", "radius_expanded", 12.0, 40.0, 1.0, "", |c| c.island.radius_expanded)),
                 row(k!("Gap from top"), k!("Floating shape only"), slider("island", "top_offset", 0.0, 24.0, 1.0, "", |c| c.island.top_offset)),
             ],
@@ -274,7 +281,7 @@ pub fn pages() -> Vec<Page> {
                             BarShape::Island => "island",
                         },
                     },
-                ).apart(),
+                ).section(k!("Layout & Position")),
                 row(k!("Split dock"), k!("Separate Start, Apps, and Controls into three floating pills"), toggle("taskbar", "split", |c| c.taskbar.split)),
                 row(
                     k!("Length"),
@@ -310,7 +317,7 @@ pub fn pages() -> Vec<Page> {
                     k!("Auto-hide"),
                     k!("Push the pointer against the edge to bring the dock back"),
                     toggle("taskbar", "autohide", |c| c.taskbar.hiding() != BarHide::Off),
-                ).apart(),
+                ).section(k!("Auto-hide & Windows")),
                 row(
                     k!("Hide the dock"),
                     k!("With Auto-hide on"),
@@ -337,7 +344,7 @@ pub fn pages() -> Vec<Page> {
                             BarMonitors::Primary => "primary",
                         },
                     },
-                ).apart(),
+                ).section(k!("Multi-Monitor")),
                 row(
                     k!("Apps on each screen"),
                     k!("With more than one screen"),
@@ -351,7 +358,7 @@ pub fn pages() -> Vec<Page> {
                         },
                     },
                 ),
-                row(k!("Unread badges"), k!("Counts an app's new notifications on its icon"), toggle("taskbar", "badges", |c| c.taskbar.badges)).apart(),
+                row(k!("Unread badges"), k!("Counts an app's new notifications on its icon"), toggle("taskbar", "badges", |c| c.taskbar.badges)).section(k!("Buttons & Indicators")),
                 row(
                     k!("Start button"),
                     k!("The Windows logo in your accent colour, or in Windows' blue"),
@@ -397,7 +404,7 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Volume with the wheel"), k!("Scroll over the dock to turn the volume"), toggle("taskbar", "wheel_volume", |c| c.taskbar.wheel_volume)),
                 row(k!("Show desktop"), k!("A thin strip at the end of the dock"), toggle("taskbar", "desktop", |c| c.taskbar.desktop)),
                 row(k!("Line on Show desktop"), k!("Without it, the strip lights up only under the pointer"), toggle("taskbar", "desktop_line", |c| c.taskbar.desktop_line)),
-                row(k!("Icon zoom"), k!("Icons grow under the pointer"), toggle("taskbar", "zoom", |c| c.taskbar.zoom)).apart(),
+                row(k!("Icon zoom"), k!("Icons grow under the pointer"), toggle("taskbar", "zoom", |c| c.taskbar.zoom)).section(k!("Animations & Size")),
                 row(k!("Bounce on launch"), k!("Elastic icon bounce when opening an app"), toggle("taskbar", "bounce", |c| c.taskbar.bounce)),
                 row(
                     k!("Animation speed"),

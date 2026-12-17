@@ -24,6 +24,7 @@ Alt+Space	Alt+Leertaste
 Alternate the song and clock beside the cover	Titel und Uhr neben dem Cover abwechseln
 Always	Immer
 Animation speed	Animationstempo
+Animations & Size	Animationen & Größe
 Anime	Anime
 App	App
 Appearance	Darstellung
@@ -37,6 +38,7 @@ Assistants	Assistenten
 Audio output	Audioausgabe
 Auto	Auto
 Auto-hide	Automatisch ausblenden
+Auto-hide & Windows	Ausblenden & Fenster
 Automatic	Automatisch
 Background	Hintergrund
 Battery opens	Akku öffnet
@@ -52,6 +54,7 @@ Brightness	Helligkeit
 Brightness can't be changed on this screen	Helligkeit ist auf diesem Bildschirm nicht änderbar
 Built-in screen	Integrierter Bildschirm
 Busy	Gebucht
+Buttons & Indicators	Schaltflächen & Anzeigen
 CPU	CPU
 Calendar	Kalender
 Calm	Ruhig
@@ -106,6 +109,7 @@ Copy text, links, pictures or files and they show up here	Kopieren Sie Text, Lin
 Copy the ICS link, then press Paste link.	Kopieren Sie den ICS-Link und klicken Sie dann auf „Link einfügen“.
 Copy the link, then press Paste link.	Kopieren Sie den Link und klicken Sie dann auf „Link einfügen“.
 Copy “Secret address in iCal format”, then press Paste link.	Kopieren Sie „Privatadresse im iCal-Format“ und klicken Sie dann auf „Link einfügen“.
+Corners & Spacing	Ecken & Abstände
 Couldn't be opened	Konnte nicht geöffnet werden
 Couldn't keep a copy of your own wallpaper, so nothing was changed	Ihr Hintergrund konnte nicht gesichert werden, daher wurde nichts geändert
 Couldn't save the picture	Bild konnte nicht gespeichert werden
@@ -124,6 +128,7 @@ Default apps	Standard-Apps
 Delete it?	Löschen?
 Delete settings and history too	Auch Einstellungen und Verlauf löschen
 Desktop PCs only	Nur Desktop-PCs
+Dimensions	Abmessungen
 Disconnect	Trennen
 Display	Bildschirm
 Down and up beside the icon, every second	Download und Upload neben dem Symbol, jede Sekunde
@@ -202,6 +207,7 @@ How thick the line is over maximised windows	Dicke der Linie über maximierten F
 Icon size	Symbolgröße
 Icon zoom	Symbolzoom
 Icons grow under the pointer	Symbole vergrößern sich unter dem Zeiger
+Idle & Music	Leerlauf & Musik
 Images	Bilder
 In Explorer and on the desktop; arrow keys go on, Space or Esc closes	Im Explorer und auf dem Desktop; Pfeiltasten blättern, Leertaste oder Esc schließt
 In {} days	In {} Tagen
@@ -214,6 +220,7 @@ Installing…	Wird installiert…
 Into Word it needs Office or LibreOffice	Für Word ist Office oder LibreOffice nötig
 Into another format	In ein anderes Format
 Island	Insel
+Island Visibility	Sichtbarkeit
 Island in the music's colour	Insel in der Farbe der Musik
 It couldn't be put in that folder: {}	Konnte nicht in diesen Ordner gelegt werden: {}
 It couldn't be saved	Konnte nicht gespeichert werden
@@ -237,6 +244,7 @@ Language	Sprache
 Language and region	Sprache und Region
 Last: {}	Zuletzt: {}
 Last: {} · {}	Zuletzt: {} · {}
+Layout & Position	Layout & Position
 Left	Links
 Length	Länge
 LibreOffice couldn't convert that file	LibreOffice konnte die Datei nicht konvertieren
@@ -283,6 +291,7 @@ More files	Weitere Dateien
 Mostly clear	Überwiegend klar
 Mouse	Maus
 Move	Verschieben
+Multi-Monitor	Mehrere Bildschirme
 Multitasking	Multitasking
 Music	Musik
 Muted	Stumm
@@ -497,6 +506,7 @@ Start button	Start-Schaltfläche
 Start on the dock	Start auf dem Dock
 Start settings	Starteinstellungen
 Start with Windows	Mit Windows starten
+Startup & Updates	Start & Updates
 Startup apps	Autostart-Apps
 Startup, updates and where the island shows	Autostart, Updates und Anzeigeort der Insel
 Sticky keys	Einrastfunktion

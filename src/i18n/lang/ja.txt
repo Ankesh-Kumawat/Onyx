@@ -24,6 +24,7 @@ Alt+Space	Alt+Space
 Alternate the song and clock beside the cover	カバーの横に曲名と時計を交互に表示
 Always	常に
 Animation speed	アニメーションの速度
+Animations & Size	アニメーションとサイズ
 Anime	アニメ
 App	アプリ
 Appearance	外観
@@ -37,6 +38,7 @@ Assistants	アシスタント
 Audio output	オーディオ出力
 Auto	自動
 Auto-hide	自動的に隠す
+Auto-hide & Windows	自動非表示とウィンドウ
 Automatic	自動
 Background	背景
 Battery opens	バッテリーのクリックで開く
@@ -52,6 +54,7 @@ Brightness	明るさ
 Brightness can't be changed on this screen	この画面では明るさを変更できません
 Built-in screen	内蔵ディスプレイ
 Busy	予定あり
+Buttons & Indicators	ボタンとインジケーター
 CPU	CPU
 Calendar	カレンダー
 Calm	ゆったり
@@ -106,6 +109,7 @@ Copy text, links, pictures or files and they show up here	テキスト、リン�
 Copy the ICS link, then press Paste link.	ICS リンクをコピーして、[リンクを貼り付け] を押します。
 Copy the link, then press Paste link.	リンクをコピーして、[リンクを貼り付け] を押します。
 Copy “Secret address in iCal format”, then press Paste link.	「iCal 形式の非公開 URL」をコピーして、[リンクを貼り付け] を押します。
+Corners & Spacing	角丸と余白
 Couldn't be opened	開けませんでした
 Couldn't keep a copy of your own wallpaper, so nothing was changed	元の壁紙のコピーを保存できなかったため、何も変更していません
 Couldn't save the picture	画像を保存できませんでした
@@ -124,6 +128,7 @@ Default apps	既定のアプリ
 Delete it?	削除しますか？
 Delete settings and history too	設定と履歴も削除する
 Desktop PCs only	デスクトップ PC のみ
+Dimensions	サイズ
 Disconnect	切断
 Display	ディスプレイ
 Down and up beside the icon, every second	アイコンの横に下りと上りを毎秒表示
@@ -202,6 +207,7 @@ How thick the line is over maximised windows	最大化ウィンドウ上での�
 Icon size	アイコンのサイズ
 Icon zoom	アイコンの拡大
 Icons grow under the pointer	ポインターの下のアイコンが大きくなります
+Idle & Music	待機と音楽
 Images	画像
 In Explorer and on the desktop; arrow keys go on, Space or Esc closes	エクスプローラーとデスクトップで。矢印キーで次へ、Space または Esc で閉じる
 In {} days	{} 日後
@@ -214,6 +220,7 @@ Installing…	インストール中…
 Into Word it needs Office or LibreOffice	Word への変換には Office か LibreOffice が必要です
 Into another format	別の形式に
 Island	アイランド
+Island Visibility	表示設定
 Island in the music's colour	アイランドを音楽の色に
 It couldn't be put in that folder: {}	そのフォルダーに配置できませんでした：{}
 It couldn't be saved	保存できませんでした
@@ -237,6 +244,7 @@ Language	言語
 Language and region	言語と地域
 Last: {}	前回：{}
 Last: {} · {}	前回：{} · {}
+Layout & Position	レイアウトと位置
 Left	左
 Length	長さ
 LibreOffice couldn't convert that file	LibreOffice でそのファイルを変換できませんでした
@@ -283,6 +291,7 @@ More files	その他のファイル
 Mostly clear	おおむね晴れ
 Mouse	マウス
 Move	移動
+Multi-Monitor	マルチモニター
 Multitasking	マルチタスク
 Music	音楽
 Muted	ミュート
@@ -497,6 +506,7 @@ Start button	スタート ボタン
 Start on the dock	ドックにスタート
 Start settings	スタートの設定
 Start with Windows	Windows と一緒に起動
+Startup & Updates	起動とアップデート
 Startup apps	スタートアップ アプリ
 Startup, updates and where the island shows	起動、更新、アイランドの表示場所
 Sticky keys	固定キー

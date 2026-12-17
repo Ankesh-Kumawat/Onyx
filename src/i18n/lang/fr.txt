@@ -24,6 +24,7 @@ Alt+Space	Alt+Espace
 Alternate the song and clock beside the cover	Alterner le titre et l'horloge à côté de la pochette
 Always	Toujours
 Animation speed	Vitesse d'animation
+Animations & Size	Animations et taille
 Anime	Anime
 App	Application
 Appearance	Apparence
@@ -37,6 +38,7 @@ Assistants	Assistants
 Audio output	Sortie audio
 Auto	Auto
 Auto-hide	Masquage auto
+Auto-hide & Windows	Masquage et fenêtres
 Automatic	Automatique
 Background	Arrière-plan
 Battery opens	La batterie ouvre
@@ -52,6 +54,7 @@ Brightness	Luminosité
 Brightness can't be changed on this screen	Impossible de modifier la luminosité de cet écran
 Built-in screen	Écran intégré
 Busy	Occupé
+Buttons & Indicators	Boutons et indicateurs
 CPU	CPU
 Calendar	Calendrier
 Calm	Calme
@@ -106,6 +109,7 @@ Copy text, links, pictures or files and they show up here	Copiez du texte, des l
 Copy the ICS link, then press Paste link.	Copiez le lien ICS, puis appuyez sur Coller le lien.
 Copy the link, then press Paste link.	Copiez le lien, puis appuyez sur Coller le lien.
 Copy “Secret address in iCal format”, then press Paste link.	Copiez « Adresse secrète au format iCal », puis appuyez sur Coller le lien.
+Corners & Spacing	Coins et espacement
 Couldn't be opened	Impossible d'ouvrir
 Couldn't keep a copy of your own wallpaper, so nothing was changed	Impossible de conserver une copie de votre fond d'écran : rien n'a été modifié
 Couldn't save the picture	Impossible d'enregistrer l'image
@@ -124,6 +128,7 @@ Default apps	Applications par défaut
 Delete it?	Le supprimer ?
 Delete settings and history too	Supprimer aussi les paramètres et l'historique
 Desktop PCs only	PC de bureau uniquement
+Dimensions	Dimensions
 Disconnect	Se déconnecter
 Display	Écran
 Down and up beside the icon, every second	Réception et envoi à côté de l'icône, chaque seconde
@@ -202,6 +207,7 @@ How thick the line is over maximised windows	Épaisseur de la ligne sur les fen�
 Icon size	Taille des icônes
 Icon zoom	Zoom des icônes
 Icons grow under the pointer	Les icônes grossissent sous le pointeur
+Idle & Music	Repos et musique
 Images	Images
 In Explorer and on the desktop; arrow keys go on, Space or Esc closes	Dans l'Explorateur et sur le Bureau ; les flèches passent au suivant, Espace ou Échap ferme
 In {} days	Dans {} jours
@@ -214,6 +220,7 @@ Installing…	Installation…
 Into Word it needs Office or LibreOffice	Pour Word, Office ou LibreOffice est nécessaire
 Into another format	Vers un autre format
 Island	Îlot
+Island Visibility	Visibilité
 Island in the music's colour	Îlot aux couleurs de la musique
 It couldn't be put in that folder: {}	Impossible de le placer dans ce dossier : {}
 It couldn't be saved	Impossible de l'enregistrer
@@ -237,6 +244,7 @@ Language	Langue
 Language and region	Langue et région
 Last: {}	Dernier : {}
 Last: {} · {}	Dernier : {} · {}
+Layout & Position	Disposition et position
 Left	Gauche
 Length	Longueur
 LibreOffice couldn't convert that file	LibreOffice n'a pas pu convertir ce fichier
@@ -283,6 +291,7 @@ More files	Plus de fichiers
 Mostly clear	Plutôt dégagé
 Mouse	Souris
 Move	Déplacer
+Multi-Monitor	Multi-écrans
 Multitasking	Multitâche
 Music	Musique
 Muted	Muet
@@ -497,6 +506,7 @@ Start button	Bouton Démarrer
 Start on the dock	Démarrer sur le dock
 Start settings	Paramètres de Démarrer
 Start with Windows	Lancer avec Windows
+Startup & Updates	Démarrage et mises à jour
 Startup apps	Applications de démarrage
 Startup, updates and where the island shows	Démarrage, mises à jour et emplacement de l'îlot
 Sticky keys	Touches rémanentes

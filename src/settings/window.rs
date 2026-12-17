@@ -895,7 +895,7 @@ impl View {
     /// Keeps the page's scroll within its content.
     fn clamp_scroll(&mut self) {
         let page = &self.pages[self.page];
-        let (_, rows) = stack(&self.row_heights(), &cards(&page.rows));
+        let (_, rows) = stack_sections(&self.row_heights(), &cards(&page.rows), &page.rows);
         let total = Self::preview_room(page) + rows;
         let view_h = self.size.1 - TOP;
         self.scroll = self.scroll.clamp(0.0, (total - view_h + BOTTOM_ROOM).max(0.0));
@@ -918,9 +918,17 @@ impl View {
         }
         let heights = self.row_heights();
         let groups = cards(&page.rows);
-        let (ys, _) = stack(&heights, &groups);
+        let (ys, _) = stack_sections(&heights, &groups, &page.rows);
         let shows = |r: RectF| r.y + r.h > view.y && r.y < view.y + view.h;
+        let sec_st = TextStyle { size: 12.5, weight: 600, color: faint(0xB4), ..TextStyle::default() };
         for g in groups {
+            let sec = page.rows[g.start].section;
+            if !sec.is_empty() {
+                let sr = RectF { x: x + 2.0, y: y + ys[g.start] - SECTION_H + 2.0, w, h: 20.0 };
+                if shows(sr) {
+                    p.text(tr(sec), sr, &sec_st);
+                }
+            }
             let last = g.end - 1;
             for i in g.clone() {
                 let r = RectF { x, y: y + ys[i], w, h: heights[i] };
@@ -1374,6 +1382,28 @@ fn shell_open(path: &str) {
     unsafe {
         ShellExecuteW(None, w!("open"), &HSTRING::from(path), None, None, SW_SHOWNORMAL);
     }
+}
+
+const SECTION_H: f32 = 26.0;
+
+/// Where each row starts below the top of the page's content, reserving
+/// `SECTION_H` above any card whose first row starts a named section.
+fn stack_sections(heights: &[f32], cards: &[Range<usize>], rows: &[Row]) -> (Vec<f32>, f32) {
+    let mut ys = vec![0.0; heights.len()];
+    let mut y = 0.0;
+    for (k, card) in cards.iter().enumerate() {
+        if k > 0 {
+            y += CARD_GAP;
+        }
+        if !rows[card.start].section.is_empty() {
+            y += SECTION_H;
+        }
+        for i in card.clone() {
+            ys[i] = y;
+            y += heights[i];
+        }
+    }
+    (ys, y)
 }
 
 /// Where each row starts below the top of the page's content, and how tall
