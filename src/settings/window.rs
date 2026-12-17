@@ -51,40 +51,40 @@ use crate::ui::painter::{Align, Painter, TextCache, TextStyle, draw_on};
 use crate::ui::touch;
 
 const CLASS: PCWSTR = w!("PixelPerchSettings");
-const START_W: f32 = 940.0;
-const START_H: f32 = 660.0;
-const MIN_W: f32 = 780.0;
-const MIN_H: f32 = 520.0;
-const SIDEBAR_W: f32 = 248.0;
-const PAD: f32 = 32.0;
+const START_W: f32 = 840.0;
+const START_H: f32 = 590.0;
+const MIN_W: f32 = 720.0;
+const MIN_H: f32 = 480.0;
+const SIDEBAR_W: f32 = 212.0;
+const PAD: f32 = 24.0;
 /// Where the page's title and the line under it sit.
-const TITLE_Y: f32 = 30.0;
-const SUBTITLE_Y: f32 = 66.0;
+const TITLE_Y: f32 = 24.0;
+const SUBTITLE_Y: f32 = 56.0;
 /// Where the page's cards start to show (they scroll under the title).
-const TOP: f32 = 108.0;
+const TOP: f32 = 92.0;
 /// Custom title bar strip and its window-control buttons.
-const CAPTION_H: f32 = 38.0;
-const CAPTION_BTN_W: f32 = 46.0;
+const CAPTION_H: f32 = 34.0;
+const CAPTION_BTN_W: f32 = 42.0;
 const RESIZE_BORDER: f32 = 6.0;
 /// Pages get no wider than this, however wide the window.
-const CONTENT_MAX_W: f32 = 1400.0;
+const CONTENT_MAX_W: f32 = 1100.0;
 /// Between two cards.
-const CARD_GAP: f32 = 18.0;
+const CARD_GAP: f32 = 12.0;
 /// Room left under the last card when scrolled to the end.
-const BOTTOM_ROOM: f32 = 28.0;
+const BOTTOM_ROOM: f32 = 24.0;
 const WHEEL_STEP: f32 = 60.0;
 /// The sidebar's pages: where the first is, how far apart, how tall.
-const NAV_TOP: f32 = 84.0;
-const NAV_STEP: f32 = 37.0;
-const NAV_H: f32 = 36.0;
+const NAV_TOP: f32 = 76.0;
+const NAV_STEP: f32 = 35.0;
+const NAV_H: f32 = 32.0;
 /// From the window's side to a sidebar line.
-const NAV_X: f32 = 12.0;
+const NAV_X: f32 = 10.0;
 /// A sidebar line's coloured icon tile, and the accent bar of the chosen one.
-const NAV_ICON: f32 = 22.0;
+const NAV_ICON: f32 = 20.0;
 const NAV_BAR_W: f32 = 3.0;
-const NAV_BAR_H: f32 = 16.0;
+const NAV_BAR_H: f32 = 14.0;
 /// The Support link's gap from the sidebar's foot, and its heart's colour.
-const SUPPORT_FOOT: f32 = 16.0;
+const SUPPORT_FOOT: f32 = 14.0;
 const SUPPORT_PINK: Rgba = Rgba(0xE0, 0x4F, 0x8A, 0xFF);
 /// The island preview at the top of Appearance.
 const PREVIEW_H: f32 = 122.0;
@@ -1055,12 +1055,12 @@ impl View {
         let room = self.control_w(p, row);
         let w = r.w - 2.0 * INSET - if room > 0.0 { room + 16.0 } else { 0.0 };
         let has_desc = !row.desc.is_empty();
-        let top = if row.control.is_block() || has_desc { r.y + 12.0 } else { r.y + (r.h - 20.0) / 2.0 };
-        let label = TextStyle { size: 14.0, color: WHITE, ..TextStyle::default() };
-        p.text(tr(row.label), RectF { x: r.x + INSET, y: top, w, h: 20.0 }, &label);
+        let top = if row.control.is_block() || has_desc { r.y + 9.0 } else { r.y + (r.h - 19.0) / 2.0 };
+        let label = TextStyle { size: 13.5, color: WHITE, ..TextStyle::default() };
+        p.text(tr(row.label), RectF { x: r.x + INSET, y: top, w, h: 19.0 }, &label);
         if has_desc {
-            let d = TextStyle { size: 12.0, color: faint(0xA8), ..TextStyle::default() };
-            p.text(tr(row.desc), RectF { x: r.x + INSET, y: top + 21.0, w, h: 18.0 }, &d);
+            let d = TextStyle { size: 11.5, color: faint(0xA4), ..TextStyle::default() };
+            p.text(tr(row.desc), RectF { x: r.x + INSET, y: top + 19.0, w, h: 17.0 }, &d);
         }
     }
 
@@ -1185,42 +1185,42 @@ fn nav_item(p: &mut Painter, r: RectF, look: Look, on: bool, colour: Rgba, glyph
         let bar = RectF { x: r.x, y: r.y + (r.h - NAV_BAR_H) / 2.0, w: NAV_BAR_W, h: NAV_BAR_H };
         p.round_rect(bar, NAV_BAR_W / 2.0, p.theme.accent);
     }
-    let icon_r = RectF { x: r.x + 12.0, y: r.y + (r.h - NAV_ICON) / 2.0, w: NAV_ICON, h: NAV_ICON };
+    let icon_r = RectF { x: r.x + 10.0, y: r.y + (r.h - NAV_ICON) / 2.0, w: NAV_ICON, h: NAV_ICON };
     widgets::tile(p, icon_r, colour, glyph);
-    let st = TextStyle { size: 13.5, weight: if on { 600 } else { 400 }, color: if on { WHITE } else { faint(0xDC) }, ..TextStyle::default() };
-    p.text(name, RectF { x: r.x + 44.0, w: r.w - 50.0, ..r }, &st);
+    let st = TextStyle { size: 13.0, weight: if on { 600 } else { 400 }, color: if on { WHITE } else { faint(0xDC) }, ..TextStyle::default() };
+    p.text(name, RectF { x: r.x + 38.0, w: r.w - 44.0, ..r }, &st);
 }
 
 /// The app's icon, name, and "Settings" at the top of the sidebar.
 fn draw_brand(p: &mut Painter) {
-    let icon = RectF { x: 18.0, y: 21.0, w: 30.0, h: 30.0 };
+    let icon = RectF { x: 16.0, y: 18.0, w: 28.0, h: 28.0 };
     p.round_rect(icon, 8.0, Rgba(0x14, 0x11, 0x24, 0xFF));
     p.sheen(icon, 8.0, WHITE, 0x30);
     p.round_rect_stroke(icon, 8.0, 1.0, Rgba(0x8E, 0x5C, 0xFF, 0xC8));
     // Layered glass cards + dock pill with 3 tiles (matching the Onyx icon).
-    p.round_rect(RectF { x: icon.x + 7.5, y: icon.y + 6.5, w: 15.0, h: 7.0 }, 2.5, Rgba(0x6E, 0x4A, 0xD8, 0x90));
-    p.round_rect(RectF { x: icon.x + 6.5, y: icon.y + 10.5, w: 17.0, h: 7.0 }, 2.5, Rgba(0x88, 0x5E, 0xF8, 0xC0));
-    let dock = RectF { x: icon.x + 5.0, y: icon.y + 16.0, w: 20.0, h: 8.5 };
+    p.round_rect(RectF { x: icon.x + 7.0, y: icon.y + 6.0, w: 14.0, h: 6.5 }, 2.5, Rgba(0x6E, 0x4A, 0xD8, 0x90));
+    p.round_rect(RectF { x: icon.x + 6.0, y: icon.y + 9.5, w: 16.0, h: 6.5 }, 2.5, Rgba(0x88, 0x5E, 0xF8, 0xC0));
+    let dock = RectF { x: icon.x + 4.5, y: icon.y + 14.5, w: 19.0, h: 8.0 };
     p.round_rect(dock, 4.0, Rgba(0x28, 0x22, 0x46, 0xFF));
     p.round_rect_stroke(dock, 4.0, 0.7, Rgba(0xB4, 0x8A, 0xFF, 0xB0));
     for i in 0..3 {
-        p.round_rect(RectF { x: dock.x + 3.0 + i as f32 * 5.2, y: dock.y + 2.5, w: 3.6, h: 3.6 }, 1.0, Rgba(0xD8, 0xC4, 0xFF, 0xE0));
+        p.round_rect(RectF { x: dock.x + 2.8 + i as f32 * 4.9, y: dock.y + 2.3, w: 3.4, h: 3.4 }, 1.0, Rgba(0xD8, 0xC4, 0xFF, 0xE0));
     }
-    let title = TextStyle { size: 14.5, weight: 600, color: WHITE, ..TextStyle::default() };
-    p.text("Onyx", RectF { x: 58.0, y: 19.0, w: 160.0, h: 20.0 }, &title);
-    let sub = TextStyle { size: 12.0, color: faint(0x9A), ..TextStyle::default() };
-    p.text(tr("Settings"), RectF { x: 58.0, y: 38.0, w: 160.0, h: 16.0 }, &sub);
-    widgets::hairline(p, 16.0, 69.0, SIDEBAR_W - 32.0);
+    let title = TextStyle { size: 14.0, weight: 600, color: WHITE, ..TextStyle::default() };
+    p.text("Onyx", RectF { x: 52.0, y: 16.0, w: 148.0, h: 18.0 }, &title);
+    let sub = TextStyle { size: 11.5, color: faint(0x9A), ..TextStyle::default() };
+    p.text(tr("Settings"), RectF { x: 52.0, y: 34.0, w: 148.0, h: 15.0 }, &sub);
+    widgets::hairline(p, 14.0, 62.0, SIDEBAR_W - 28.0);
 }
 
 /// The page's title, large as Windows' Settings has it, with its coloured icon badge.
 fn draw_head(p: &mut Painter, page: &Page, x: f32, w: f32) {
-    let badge = RectF { x, y: TITLE_Y + 4.0, w: 32.0, h: 32.0 };
+    let badge = RectF { x, y: TITLE_Y + 3.0, w: 28.0, h: 28.0 };
     widgets::tile(p, badge, page.colour, page.glyph);
-    let title = TextStyle { size: 26.0, weight: 600, color: WHITE, ..TextStyle::default() };
-    p.text(tr(page.title), RectF { x: x + 44.0, y: TITLE_Y, w: w - 44.0, h: 38.0 }, &title);
-    let sub = TextStyle { size: 13.0, color: faint(0xA4), ..TextStyle::default() };
-    p.text(tr(page.subtitle), RectF { x: x + 44.0, y: SUBTITLE_Y, w: w - 44.0, h: 20.0 }, &sub);
+    let title = TextStyle { size: 22.0, weight: 600, color: WHITE, ..TextStyle::default() };
+    p.text(tr(page.title), RectF { x: x + 38.0, y: TITLE_Y - 1.0, w: w - 38.0, h: 32.0 }, &title);
+    let sub = TextStyle { size: 12.5, color: faint(0xA4), ..TextStyle::default() };
+    p.text(tr(page.subtitle), RectF { x: x + 38.0, y: SUBTITLE_Y, w: w - 38.0, h: 18.0 }, &sub);
 }
 
 /// Between two settings' cards in a group.
@@ -1234,12 +1234,12 @@ fn row_card(r: RectF, first: bool, last: bool) -> RectF {
 }
 
 /// A row: without a description, and with one.
-const ROW_H: f32 = 50.0;
-const ROW_DESC_H: f32 = 64.0;
+const ROW_H: f32 = 44.0;
+const ROW_DESC_H: f32 = 56.0;
 
 /// A slider's track, and the room for its value to its left.
-const SLIDER_W: f32 = 220.0;
-const VALUE_W: f32 = 80.0;
+const SLIDER_W: f32 = 190.0;
+const VALUE_W: f32 = 72.0;
 
 /// Theme cards.
 const SWATCH_W: f32 = 104.0;
@@ -1384,7 +1384,7 @@ fn shell_open(path: &str) {
     }
 }
 
-const SECTION_H: f32 = 26.0;
+const SECTION_H: f32 = 24.0;
 
 /// Where each row starts below the top of the page's content, reserving
 /// `SECTION_H` above any card whose first row starts a named section.

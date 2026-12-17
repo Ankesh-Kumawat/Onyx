@@ -17,18 +17,19 @@ use crate::ui::hit::{Action, HitRegion};
 use crate::ui::painter::{Align, Painter, TextStyle};
 use crate::ui::textbox::TextBox;
 
-const LIST_W: f32 = 158.0;
+const LIST_W: f32 = 162.0;
 const GAP: f32 = 10.0;
 const ROW_H: f32 = 30.0;
-const ROW_GAP: f32 = 3.0;
+const ROW_GAP: f32 = 4.0;
 const RADIUS: f32 = 14.0;
-const PAD: f32 = 12.0;
-const FOOT_H: f32 = 22.0;
+const PAD: f32 = 10.0;
+const FOOT_H: f32 = 24.0;
 const TEXT: f32 = 13.5;
 const WHEEL_STEP: f32 = 33.0;
 /// What was written is kept this long after at the latest.
 const SAVE_MS: u64 = 1000;
 const DANGER: Rgba = Rgba(0xFF, 0x6B, 0x62, 0xFF);
+const WHITE: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0xFF);
 
 const GLYPH_NEW: char = '\u{E710}';
 const GLYPH_DELETE: char = '\u{E74D}';
@@ -127,14 +128,20 @@ impl NotesPanel {
 
     fn draw_list(&mut self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
-        let new = RectF { h: ROW_H, ..r };
-        p.round_rect(new, ROW_H / 2.0, faint(theme.text, 0x1C));
+        p.round_rect(r, RADIUS, faint(theme.text, 0x0C));
+        p.sheen(r, RADIUS, WHITE, 8);
+        p.round_rect_stroke(r, RADIUS, 1.0, faint(theme.text, 0x16));
+        let inner = r.inset(7.0);
+
+        let new = RectF { h: ROW_H, ..inner };
+        p.round_rect(new, 9.0, faint(theme.accent, 0x26));
+        p.round_rect_stroke(new, 9.0, 0.9, faint(theme.accent, 0x66));
         p.icon(GLYPH_NEW, RectF { x: new.x + 10.0, w: 16.0, ..new }, 11.0, theme.accent);
         let full = self.notes.iter().filter(|n| !n.is_blank()).count() >= MOST;
-        p.text(if full { tr("No more fit") } else { tr("New note") }, RectF { x: new.x + 34.0, w: new.w - 40.0, ..new }, &TextStyle { size: 12.5, weight: 600, color: theme.text, ..TextStyle::default() });
+        p.text(if full { tr("No more fit") } else { tr("New note") }, RectF { x: new.x + 32.0, w: new.w - 38.0, ..new }, &TextStyle { size: 12.0, weight: 600, color: theme.text, ..TextStyle::default() });
         hits.push(HitRegion { rect: new, action: Action::Note(NoteAction::New), drag: false });
 
-        let list = RectF { y: r.y + ROW_H + 6.0, h: r.h - ROW_H - 6.0, ..r };
+        let list = RectF { y: inner.y + ROW_H + 6.0, h: inner.h - ROW_H - 6.0, ..inner };
         self.list = list;
         let all = self.notes.len() as f32 * (ROW_H + ROW_GAP) - ROW_GAP;
         self.scroll = self.scroll.min(all - list.h).max(0.0);
@@ -146,10 +153,12 @@ impl NotesPanel {
             }
             let on = i == self.open;
             if on {
-                p.round_rect(row, 9.0, faint(theme.text, 0x1C));
+                p.round_rect(row, 8.0, faint(theme.text, 0x16));
+                p.round_rect_stroke(row, 8.0, 0.8, faint(theme.text, 0x22));
+                p.round_rect(RectF { x: row.x + 2.0, y: row.y + 7.0, w: 3.0, h: row.h - 14.0 }, 1.5, theme.accent);
             }
             let color = if on { theme.text } else { theme.subtext };
-            p.text(n.title(), RectF { x: row.x + 12.0, w: row.w - 20.0, ..row }, &TextStyle { size: 12.5, weight: if on { 600 } else { 400 }, color, ..TextStyle::default() });
+            p.text(n.title(), RectF { x: row.x + 11.0, w: row.w - 18.0, ..row }, &TextStyle { size: 12.0, weight: if on { 600 } else { 400 }, color, ellipsis: true, ..TextStyle::default() });
             let top = row.y.max(list.y);
             let seen = RectF { y: top, h: (row.y + row.h).min(list.y + list.h) - top, ..row };
             hits.push(HitRegion { rect: seen, action: Action::Note(NoteAction::Open(i)), drag: false });
@@ -159,23 +168,29 @@ impl NotesPanel {
 
     fn draw_note(&mut self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
-        p.round_rect(r, RADIUS, faint(theme.text, if self.text.keys.active() { 0x1C } else { 0x12 }));
-        let foot = RectF { x: r.x + PAD, y: r.y + r.h - FOOT_H - 6.0, w: r.w - 2.0 * PAD, h: FOOT_H };
-        let area = RectF { x: r.x + PAD, y: r.y + PAD - 2.0, w: r.w - 2.0 * PAD, h: foot.y - r.y - PAD - 2.0 };
+        let focused = self.text.keys.active();
+        p.round_rect(r, RADIUS, faint(theme.text, if focused { 0x12 } else { 0x0C }));
+        p.sheen(r, RADIUS, WHITE, 8);
+        p.round_rect_stroke(r, RADIUS, 1.0, if focused { faint(theme.accent, 0x70) } else { faint(theme.text, 0x16) });
+        let foot = RectF { x: r.x + PAD + 2.0, y: r.y + r.h - FOOT_H - 6.0, w: r.w - 2.0 * (PAD + 2.0), h: FOOT_H };
+        p.round_rect(RectF { x: foot.x, y: foot.y - 4.0, w: foot.w, h: 1.0 }, 0.5, faint(theme.text, 0x14));
+        let area = RectF { x: r.x + PAD + 2.0, y: r.y + PAD, w: r.w - 2.0 * (PAD + 2.0), h: foot.y - r.y - PAD - 8.0 };
         self.text.draw(p, area, tr("Write something down…"), TEXT);
         let Some(n) = self.notes.get(self.open).filter(|n| !n.is_blank()) else { return };
         let small = TextStyle { size: 11.0, color: theme.subtext, ..TextStyle::default() };
         let now = now_unix_ms();
         let words = if now - n.at_ms < 60_000 { tr("Saved just now").to_string() } else { trf("Saved {} ago", &[&relative_time(now, n.at_ms)]) };
-        p.text(if self.dirty { "…" } else { &words }, RectF { w: foot.w - 110.0, ..foot }, &small);
+        p.text(if self.dirty { "…" } else { &words }, RectF { w: foot.w - 106.0, ..foot }, &small);
         let bin = if clear_confirmed(self.delete_armed, tick_ms()) {
-            let b = RectF { x: foot.x + foot.w - 96.0, w: 100.0, ..foot };
+            let b = RectF { x: foot.x + foot.w - 96.0, w: 96.0, ..foot };
             p.round_rect(b, b.h / 2.0, faint(DANGER, 0x33));
+            p.round_rect_stroke(b, b.h / 2.0, 0.8, faint(DANGER, 0x70));
             p.text(tr("Delete it?"), b, &TextStyle { weight: 600, color: DANGER, align: Align::Center, ..small });
             b
         } else {
-            let b = RectF { x: foot.x + foot.w - 20.0, w: 24.0, ..foot };
-            p.icon(GLYPH_DELETE, b, 12.0, theme.subtext);
+            let b = RectF { x: foot.x + foot.w - 22.0, w: 24.0, ..foot };
+            p.round_rect(b, 6.0, faint(theme.text, 0x10));
+            p.icon(GLYPH_DELETE, b, 11.5, theme.subtext);
             b
         };
         hits.push(HitRegion { rect: bin, action: Action::Note(NoteAction::Delete), drag: false });

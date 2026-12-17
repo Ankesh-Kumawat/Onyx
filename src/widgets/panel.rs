@@ -27,18 +27,24 @@ const DRIVES_W: f32 = 148.0;
 const TIMER_W: f32 = 132.0;
 const PAD: f32 = 14.0;
 const RADIUS: f32 = 16.0;
-const TILE_ALPHA: u8 = 0x12;
-const BUTTON_ALPHA: u8 = 0x1C;
-const DRIVES_HEAD: f32 = 22.0;
+const TILE_ALPHA: u8 = 0x0E;
+const TILE_EDGE_ALPHA: u8 = 0x1A;
+const BUTTON_ALPHA: u8 = 0x18;
+const WHITE: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0xFF);
+const WARN: Rgba = Rgba(0xFF, 0x8A, 0x4C, 0xFF);
+const DRIVES_HEAD: f32 = 24.0;
 const TICK_MS: u32 = 1000;
 const FRESH_MS: u64 = 30 * 60_000;
 /// After a failure, opening the tab again tries once more.
 const RETRY_MS: u64 = 20_000;
-const RING: f32 = 104.0;
+const RING: f32 = 98.0;
 const RING_W: f32 = 6.0;
 const MINUTES: [u32; 4] = [5, 15, 25, 60];
 
 const GLYPH_EDIT: char = '\u{E70F}';
+const GLYPH_PIN: char = '\u{E707}';
+const GLYPH_DRIVE: char = '\u{EDA2}';
+const GLYPH_TIMER: char = '\u{E916}';
 const GLYPH_PAUSE: char = '\u{E769}';
 const GLYPH_PLAY: char = '\u{E768}';
 const GLYPH_STOP: char = '\u{E711}';
@@ -79,9 +85,16 @@ fn style(size: f32, weight: u16, color: Rgba) -> TextStyle {
     TextStyle { size, weight, color, ..TextStyle::default() }
 }
 
+fn tile_card(p: &mut Painter, r: RectF, theme: &Theme) {
+    p.round_rect(r, RADIUS, faint(theme.text, TILE_ALPHA));
+    p.sheen(r, RADIUS, WHITE, 10);
+    p.round_rect_stroke(r, RADIUS, 1.0, faint(theme.text, TILE_EDGE_ALPHA));
+}
+
 fn button(p: &mut Painter, r: RectF, a: WidgetAction, hits: &mut Vec<HitRegion>) {
     let c = faint(p.theme.text, BUTTON_ALPHA);
     p.round_rect(r, r.h.min(r.w) / 2.0, c);
+    p.round_rect_stroke(r, r.h.min(r.w) / 2.0, 0.8, faint(p.theme.text, 0x24));
     hits.push(HitRegion { rect: r, action: Action::Widget(a), drag: false });
 }
 
@@ -136,7 +149,7 @@ impl WidgetsPanel {
 
     fn draw_weather(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
-        p.round_rect(r, RADIUS, faint(theme.text, TILE_ALPHA));
+        tile_card(p, r, &theme);
         let inner = r.inset(PAD);
         match &self.report {
             Some(w) if !self.editing => self.draw_report(p, inner, w, &theme, hits),
@@ -145,31 +158,36 @@ impl WidgetsPanel {
     }
 
     fn draw_report(&self, p: &mut Painter, r: RectF, w: &Report, theme: &Theme, hits: &mut Vec<HitRegion>) {
-        let head = RectF { h: 18.0, w: r.w - 22.0, ..r };
-        p.text(&w.place, head, &style(12.5, 600, theme.text));
-        let edit = RectF { x: r.x + r.w - 20.0, y: r.y - 2.0, w: 22.0, h: 22.0 };
-        p.icon(GLYPH_EDIT, edit, 11.0, theme.subtext);
+        p.icon(GLYPH_PIN, RectF { x: r.x, y: r.y + 1.0, w: 14.0, h: 16.0 }, 11.5, theme.accent);
+        let head = RectF { x: r.x + 17.0, h: 18.0, w: r.w - 42.0, ..r };
+        p.text(&w.place, head, &TextStyle { ellipsis: true, ..style(12.5, 600, theme.text) });
+        let edit = RectF { x: r.x + r.w - 22.0, y: r.y - 2.0, w: 22.0, h: 22.0 };
+        p.round_rect(edit, 6.0, faint(theme.text, 0x10));
+        p.icon(GLYPH_EDIT, edit, 10.5, theme.subtext);
         hits.push(HitRegion { rect: edit, action: Action::Widget(WidgetAction::EditPlace), drag: false });
 
         let f = weather::fahrenheit(self.units, &w.country);
-        let temp = RectF { y: r.y + 19.0, w: r.w - 62.0, h: 50.0, ..r };
-        p.text(&degrees_unit(w.now, f), temp, &style(38.0, 600, theme.text));
+        let temp = RectF { y: r.y + 19.0, w: r.w - 64.0, h: 48.0, ..r };
+        p.text(&degrees_unit(w.now, f), temp, &style(36.0, 600, theme.text));
         hits.push(HitRegion { rect: temp, action: Action::Widget(WidgetAction::SwitchUnit), drag: false });
-        sky::draw(p, RectF { x: r.x + r.w - 58.0, y: r.y + 18.0, w: 58.0, h: 58.0 }, w.sky, w.is_day);
+        sky::draw(p, RectF { x: r.x + r.w - 58.0, y: r.y + 18.0, w: 56.0, h: 56.0 }, w.sky, w.is_day);
         let words = trf("{}, feels like {}", &[&tr(w.words), &degrees(w.feels, f)]);
-        p.text(&words, RectF { y: r.y + 70.0, h: 16.0, ..r }, &style(11.5, 400, theme.text));
+        p.text(&words, RectF { y: r.y + 68.0, h: 16.0, ..r }, &style(11.5, 400, theme.text));
         let span = |d: &DayAhead| format!("{} – {}", degrees(d.low, f), degrees(d.high, f));
         if let Some(today) = w.days.first() {
-            p.text(&trf("Today {} to {}", &[&degrees(today.low, f), &degrees(today.high, f)]), RectF { y: r.y + 86.0, h: 16.0, ..r }, &style(11.5, 400, theme.subtext));
+            p.text(&trf("Today {} to {}", &[&degrees(today.low, f), &degrees(today.high, f)]), RectF { y: r.y + 84.0, h: 16.0, ..r }, &style(11.0, 400, theme.subtext));
         }
 
-        let cw = r.w / DAYS as f32;
-        let small = TextStyle { align: Align::Center, ..style(11.0, 600, theme.subtext) };
+        let sub_gap = 5.0;
+        let cw = (r.w - sub_gap * (DAYS as f32 - 1.0)) / DAYS as f32;
+        let small = TextStyle { align: Align::Center, ..style(10.5, 600, theme.subtext) };
         for (i, d) in w.days.iter().skip(1).take(DAYS).enumerate() {
-            let c = RectF { x: r.x + i as f32 * cw, y: r.y + 109.0, w: cw, h: r.h - 109.0 };
-            p.text(&d.day.text("ddd"), RectF { h: 16.0, ..c }, &small);
-            sky::draw(p, RectF { y: c.y + 18.0, h: 26.0, ..c }, d.sky, true);
-            p.text(&span(d), RectF { y: c.y + 47.0, h: 16.0, ..c }, &TextStyle { color: theme.text, ..small });
+            let c = RectF { x: r.x + i as f32 * (cw + sub_gap), y: r.y + 106.0, w: cw, h: r.h - 106.0 };
+            p.round_rect(c, 9.0, faint(theme.text, 0x0A));
+            p.round_rect_stroke(c, 9.0, 0.8, faint(theme.text, 0x12));
+            p.text(&d.day.text("ddd"), RectF { y: c.y + 4.0, h: 14.0, ..c }, &small);
+            sky::draw(p, RectF { y: c.y + 19.0, h: 24.0, ..c }, d.sky, true);
+            p.text(&span(d), RectF { y: c.y + 44.0, h: 15.0, ..c }, &TextStyle { color: theme.text, ..small });
         }
     }
 
@@ -199,11 +217,12 @@ impl WidgetsPanel {
 
     fn draw_drives(&self, p: &mut Painter, r: RectF) {
         let theme = p.theme.clone();
-        p.round_rect(r, RADIUS, faint(theme.text, TILE_ALPHA));
+        tile_card(p, r, &theme);
         let inner = r.inset(PAD);
         let head = RectF { h: 18.0, ..inner };
         let right = TextStyle { align: Align::Right, ..style(11.0, 400, theme.subtext) };
-        p.text(tr("Drives"), head, &style(12.5, 600, theme.text));
+        p.icon(GLYPH_DRIVE, RectF { w: 15.0, ..head }, 12.0, theme.accent);
+        p.text(tr("Drives"), RectF { x: head.x + 19.0, w: head.w - 19.0, ..head }, &style(12.5, 600, theme.text));
         let inner = RectF { y: inner.y + DRIVES_HEAD, h: inner.h - DRIVES_HEAD, ..inner };
         let cells = drives::cells(self.drives.len(), inner);
         let left_out = self.drives.len() - cells.len();
@@ -211,31 +230,36 @@ impl WidgetsPanel {
             p.text(&trf("+{} more", &[&left_out]), head, &right);
         }
         for (d, cell) in self.drives.iter().zip(&cells) {
+            let box_r = cell.inset(1.5);
+            p.round_rect(box_r, 8.0, faint(theme.text, 0x0A));
             let top = cell.y + (cell.h - LINE_H) / 2.0;
-            let line = RectF { y: top, h: 16.0, ..*cell };
+            let line = RectF { x: cell.x + 6.0, y: top, w: cell.w - 12.0, h: 15.0 };
             let wide = cell.w == inner.w;
             let name = if wide { trf("Drive {}", &[&d.letter]) } else { d.letter.to_string() };
             let free = if wide { trf("{} free", &[&d.free]) } else { d.free.clone() };
-            p.text(&name, line, &style(11.5, 400, theme.text));
+            p.text(&name, line, &style(11.5, 600, theme.text));
             p.text(&free, line, &right);
-            p.progress(RectF { y: top + LINE_H - 5.0, h: 4.0, ..*cell }, d.value, theme.accent);
+            let bar_color = if d.value > 0.85 { WARN } else { theme.accent };
+            p.progress(RectF { x: line.x, y: top + LINE_H - 4.0, w: line.w, h: 4.5 }, d.value, bar_color);
         }
     }
 
     fn draw_timer(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
-        p.round_rect(r, RADIUS, faint(theme.text, TILE_ALPHA));
+        tile_card(p, r, &theme);
         let inner = r.inset(PAD);
         let mid = |size, weight, color| TextStyle { align: Align::Center, ..style(size, weight, color) };
         if self.timer.state == State::Idle {
-            p.text(tr("Timer"), RectF { h: 18.0, ..inner }, &mid(13.0, 600, theme.text));
+            p.icon(GLYPH_TIMER, RectF { x: inner.x + 12.0, y: inner.y + 1.0, w: 15.0, h: 16.0 }, 12.0, theme.accent);
+            p.text(tr("Timer"), RectF { x: inner.x + 14.0, h: 18.0, w: inner.w - 14.0, ..inner }, &mid(12.5, 600, theme.text));
             let (w, h) = ((inner.w - GAP) / 2.0, (inner.h - 28.0 - GAP) / 2.0);
             for (i, m) in MINUTES.into_iter().enumerate() {
                 let (col, row) = ((i % 2) as f32, (i / 2) as f32);
                 let b = RectF { x: inner.x + col * (w + GAP), y: inner.y + 28.0 + row * (h + GAP), w, h };
-                p.round_rect(b, 14.0, faint(theme.text, BUTTON_ALPHA));
-                p.text(&m.to_string(), RectF { y: b.y + b.h / 2.0 - 20.0, h: 24.0, ..b }, &mid(18.0, 600, theme.text));
-                p.text(tr("min"), RectF { y: b.y + b.h / 2.0 + 3.0, h: 14.0, ..b }, &mid(10.5, 400, theme.subtext));
+                p.round_rect(b, 11.0, faint(theme.text, 0x10));
+                p.round_rect_stroke(b, 11.0, 0.8, faint(theme.text, 0x1C));
+                p.text(&m.to_string(), RectF { y: b.y + b.h / 2.0 - 18.0, h: 22.0, ..b }, &mid(17.0, 600, theme.text));
+                p.text(tr("min"), RectF { y: b.y + b.h / 2.0 + 3.0, h: 14.0, ..b }, &mid(10.0, 400, theme.subtext));
                 hits.push(HitRegion { rect: b, action: Action::Widget(WidgetAction::Start(m)), drag: false });
             }
             return;

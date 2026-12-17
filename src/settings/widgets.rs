@@ -47,7 +47,7 @@ pub const R_CARD: f32 = 10.0;
 pub const R_CONTROL: f32 = 6.0;
 pub const R_INNER: f32 = 4.0;
 /// From a card's edge to what is in it.
-pub const INSET: f32 = 18.0;
+pub const INSET: f32 = 16.0;
 
 const CARD_FILL: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0x0B);
 const CARD_EDGE: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0x18);
