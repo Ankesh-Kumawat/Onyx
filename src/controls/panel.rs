@@ -287,20 +287,20 @@ pub const TILES_PER_PAGE: usize = 6;
 const SEND_EVERY_MS: u64 = 33;
 const GAP: f32 = 8.0;
 /// The round button or icon at the top of the volume and brightness cards.
-const CARD_ICON: f32 = 26.0;
+const CARD_ICON: f32 = 24.0;
 const CARD_GLYPH: f32 = 12.0;
-const CARD_PAD: f32 = 8.0;
+const CARD_PAD: f32 = 9.0;
 /// Between the rows inside those cards.
 const ROW_GAP: f32 = 5.0;
-const BAR_H: f32 = 16.0;
-const CHIP_H: f32 = 24.0;
+const BAR_H: f32 = 18.0;
+const CHIP_H: f32 = 22.0;
 /// The volume card's contents: icon and heading, slider, then the output.
 const VOLUME_CARD_H: f32 = CARD_PAD + CARD_ICON + ROW_GAP + BAR_H + ROW_GAP + CHIP_H + CARD_PAD;
 /// The brightness card's: icon and heading over its slider.
 const BRIGHTNESS_BODY_H: f32 = CARD_ICON + ROW_GAP + BAR_H;
-const CARD_RADIUS: f32 = 14.0;
-const TILE_RADIUS: f32 = 10.0;
-const LABEL_H: f32 = 20.0;
+const CARD_RADIUS: f32 = 13.0;
+const TILE_RADIUS: f32 = 12.0;
+const LABEL_H: f32 = 18.0;
 const FOOT_H: f32 = 22.0;
 /// The button under an empty page's text.
 const HELP_W: f32 = 120.0;
@@ -940,7 +940,9 @@ fn draw_row(p: &mut Painter, r: RectF, row: &DetailRow, hits: &mut Vec<HitRegion
 
 fn card(p: &mut Painter, r: RectF) {
     let c = p.theme.text;
-    p.round_rect(r, CARD_RADIUS, fade(c, 0x12));
+    p.round_rect(r, CARD_RADIUS, fade(c, 0x0E));
+    p.sheen(r, CARD_RADIUS, Rgba(0xFF, 0xFF, 0xFF, 0xFF), 8);
+    p.round_rect_stroke(r, CARD_RADIUS, 1.0, fade(c, 0x18));
 }
 
 /// "Volume ............ 40%" beside a card's round icon.
@@ -987,8 +989,8 @@ fn heading(p: &mut Painter, card: RectF, icon: RectF, label: &str, value: Option
 }
 
 fn draw_slider(p: &mut Painter, bar: RectF, value: f32, live: bool, which: Slider, enabled: bool, hits: &mut Vec<HitRegion>) {
-    let ink = p.theme.text;
-    crate::ui::level::draw(p, bar, crate::ui::level::Axis::Horizontal, if live { value } else { 0.0 }, ink);
+    let accent = p.theme.accent;
+    p.slider(bar, if live { value } else { 0.0 }, accent);
     if enabled {
         // A taller grab area than the bar; x and width must match the bar.
         let grab = RectF { y: bar.y - 6.0, h: bar.h + 12.0, ..bar };
@@ -1003,10 +1005,12 @@ fn draw_tile(p: &mut Painter, cell: RectF, t: &TileSpec, hits: &mut Vec<HitRegio
     let btn = RectF { h: cell.h - LABEL_H, ..cell };
     let (bg, fg) = match t.state {
         TileState::On => (theme.accent, ON_ICON),
-        TileState::Off => (fade(theme.text, 0x16), theme.text),
-        TileState::Missing => (fade(theme.text, 0x08), fade(theme.subtext, 0x70)),
+        TileState::Off => (fade(theme.text, 0x12), theme.text),
+        TileState::Missing => (fade(theme.text, 0x07), fade(theme.subtext, 0x70)),
     };
     p.round_rect(btn, TILE_RADIUS, bg);
+    p.sheen(btn, TILE_RADIUS, Rgba(0xFF, 0xFF, 0xFF, 0xFF), if t.state == TileState::On { 26 } else { 8 });
+    p.round_rect_stroke(btn, TILE_RADIUS, 0.9, fade(theme.text, if t.state == TileState::On { 0x30 } else { 0x16 }));
     let live = t.state != TileState::Missing;
     match t.kind {
         TileKind::Split => {
@@ -1038,7 +1042,7 @@ fn draw_tile(p: &mut Painter, cell: RectF, t: &TileSpec, hits: &mut Vec<HitRegio
         }
     }
     let label = TextStyle {
-        size: 11.5,
+        size: 11.0,
         color: if live { theme.text } else { fade(theme.subtext, 0x90) },
         align: Align::Center,
         ..TextStyle::default()
@@ -1077,9 +1081,9 @@ impl Panel for ControlsPanel {
         if let Some(kind) = self.detail {
             return self.draw_detail(p, area, kind, &st, hits);
         }
-        let left_w = (area.w * 0.42).floor();
+        let left_w = (area.w * 0.44).floor();
         let left = RectF { w: left_w, h: area.h - FOOT_H - GAP, ..area };
-        let right = RectF { x: area.x + left_w + GAP + 4.0, w: area.w - left_w - GAP - 4.0, ..area };
+        let right = RectF { x: area.x + left_w + GAP + 2.0, w: area.w - left_w - GAP - 2.0, ..area };
         if self.apps_open {
             self.mixer_page = self.mixer_page.min(st.apps.len().saturating_sub(1) / MIXER_PAGE);
             return self.draw_apps(p, area, &st, hits);
